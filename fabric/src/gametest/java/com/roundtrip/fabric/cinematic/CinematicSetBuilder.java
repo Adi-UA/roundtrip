@@ -188,9 +188,12 @@ public final class CinematicSetBuilder {
     // Bridge deck (z = 2..10, x = -18..18) at y = 3
     fill(level, o, -18, 2, 2, 18, 3, 10, Blocks.DEEPSLATE_BRICKS);
     fill(level, o, -18, 3, 3, 18, 3, 9, Blocks.POLISHED_DEEPSLATE);
-    fill(level, o, -16, 4, 10, 16, 7, 10, Blocks.DEEPSLATE_TILES);
-    fill(level, o, -16, 8, 10, 16, 8, 10, Blocks.SNOW_BLOCK);
-    for (int x = -14; x <= 14; x += 7) {
+    fill(level, o, -16, 4, 10, 16, 4, 10, Blocks.DEEPSLATE_TILES);
+    fill(level, o, -16, 5, 10, 16, 5, 10, Blocks.SNOW_BLOCK);
+    for (int x = -15; x <= 15; x += 5) {
+      level.setBlock(o.offset(x, 6, 10), Blocks.LANTERN.defaultBlockState(), 2);
+    }
+    for (int x = -14; x <= 14; x += 28) {
       fill(level, o, x, 4, 2, x, 5, 2, Blocks.DEEPSLATE_BRICKS);
       level.setBlock(o.offset(x, 6, 2), Blocks.SOUL_LANTERN.defaultBlockState(), 2);
     }
@@ -234,8 +237,8 @@ public final class CinematicSetBuilder {
     fill(level, o, -HORIZON_RADIUS, -3, -22, HORIZON_RADIUS, -3, 52, Blocks.LAVA);
     // Towering volcanic basalt walls framing the far sides of the gorge
     fill(level, o, -HORIZON_RADIUS, -2, -22, -20, 16, 52, Blocks.BASALT);
-    fill(level, o, 20, -2, -22, HORIZON_RADIUS, 18, 52, Blocks.BASALT);
-    fill(level, o, -24, -2, 30, 24, 15, 52, Blocks.BLACKSTONE);
+    fill(level, o, 20, -2, -22, HORIZON_RADIUS, 2, 52, Blocks.BASALT);
+    fill(level, o, -24, -2, 31, 24, 6, 52, Blocks.BLACKSTONE);
     // Grand basalt/deepslate bridge spanning z = -6..30, x = -5..5
     fill(level, o, -5, 1, -6, 5, 2, 30, Blocks.DEEPSLATE_BRICKS);
     fill(level, o, -4, 2, -6, 4, 2, 30, Blocks.POLISHED_BLACKSTONE_BRICKS);
@@ -247,6 +250,11 @@ public final class CinematicSetBuilder {
       fill(level, o, 5, 3, z, 6, 8, z + 1, Blocks.POLISHED_BLACKSTONE);
       level.setBlock(o.offset(5, 9, z), Blocks.SOUL_LANTERN.defaultBlockState(), 2);
     }
+    // High ground: a broken arch over mid-bridge and a raised dais at the far end
+    fill(level, o, -1, 8, 11, 6, 8, 13, Blocks.POLISHED_BLACKSTONE_BRICKS);
+    fill(level, o, 5, 9, 11, 6, 9, 13, Blocks.GILDED_BLACKSTONE);
+    fill(level, o, -4, 3, 24, 4, 4, 29, Blocks.POLISHED_BLACKSTONE);
+    fill(level, o, -4, 4, 24, 4, 4, 24, Blocks.GILDED_BLACKSTONE);
   }
 
   /** Scene 6: Expansive starry alpine obsidian summit ringed by jagged mountain peaks. */

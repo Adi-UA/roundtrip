@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -21,11 +22,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Dev-only multi-cut cinematic camera and frame-stepped capture director. Captures 60fps primary
- * frames (3 subframes/tick real-time, 9 subframes/tick = true 3x bullet-time slow-mo) with damped
- * micro-camera shake, signed FOV punch-in, climax hitstop holds, and dynamic light-block flashes.
+ * Dev-only multi-cut cinematic camera and frame-stepped capture director. Captures 60fps frames
+ * with damped micro-camera shake, signed FOV punch-in, climax hitstop holds, and dynamic
+ * light-block flashes.
  */
 public final class CinematicDirector {
+  private static final int NORMAL_SUBFRAMES = 4;
+  private static final int SLOW_MO_SUBFRAMES = 10;
+
   private final ClientGameTestContext context;
   private final TestSingleplayerContext world;
   private final Path outputRoot;
@@ -80,6 +84,8 @@ public final class CinematicDirector {
   public void setAtmosphere(final int timeOfDay, final boolean rain) {
     world.getServer().runCommand("time set " + timeOfDay);
     world.getServer().runCommand(rain ? "weather rain 999999" : "weather clear 999999");
+    // Skip the slow fade so rain from one scene never shows up in the next.
+    world.getServer().runOnServer(server -> server.overworld().setRainLevel(rain ? 1.0F : 0.0F));
     context.waitTicks(6);
   }
 
@@ -118,14 +124,13 @@ public final class CinematicDirector {
 
   /**
    * Captures a multi-cut or continuous-arc choreographed scene with zero artificial shake or
-   * hitstop, using silky sub-tick interpolation (4 subframes/tick normal, 6 subframes/tick gentle
-   * climax slow-mo) so every ricochet, arm ring, and burst reads effortlessly.
+   * hitstop, using sub-tick interpolation (more frames per tick during slow-mo) so every ricochet,
+   * arm ring, and burst reads effortlessly.
    */
   public int captureMultiCut(
       final String sceneName,
       final int totalTicks,
-      final int slowMoStartTick,
-      final int slowMoEndTick,
+      final IntPredicate isSlowMoTick,
       final List<CameraCut> cuts,
       final BiConsumer<ServerLevel, Integer> onServerTick) {
     final Path sceneDir = outputRoot.resolve(sceneName);
@@ -151,9 +156,7 @@ public final class CinematicDirector {
             .getServer()
             .runOnServer(server -> onServerTick.accept(server.overworld(), currentTick));
 
-        final boolean slowMo =
-            slowMoStartTick >= 0 && tick >= slowMoStartTick && tick < slowMoEndTick;
-        final int subFrames = slowMo ? 5 : 4;
+        final int subFrames = isSlowMoTick.test(tick) ? SLOW_MO_SUBFRAMES : NORMAL_SUBFRAMES;
         for (int s = 0; s < subFrames; s++) {
           final float dt = (float) s / subFrames;
           final double u = ((tick - cut.startTick()) + dt) / cutDuration;
