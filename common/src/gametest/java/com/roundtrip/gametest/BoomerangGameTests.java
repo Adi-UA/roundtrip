@@ -8,23 +8,35 @@ import com.roundtrip.guide.GuideBook;
 import com.roundtrip.registry.ModEntities;
 import com.roundtrip.registry.ModGameRules;
 import com.roundtrip.registry.ModItems;
+import com.roundtrip.registry.ModTags;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -46,6 +58,18 @@ public final class BoomerangGameTests {
     map.put(id("all_recipes_loaded_on_server"), BoomerangGameTests::allRecipesLoadedOnServer);
     map.put(
         id("enchantment_tags_match_tier_rules"), BoomerangGameTests::enchantmentTagsMatchTierRules);
+    map.put(
+        id("enchanting_table_rolls_custom_enchantments_for_boomerangs_only"),
+        BoomerangGameTests::enchantingTableRollsCustomEnchantmentsForBoomerangsOnly);
+    map.put(
+        id("survival_anvil_enchants_boomerangs_and_rejects_discs"),
+        BoomerangGameTests::survivalAnvilEnchantsBoomerangsAndRejectsDiscs);
+    map.put(
+        id("smite_deals_bonus_damage_to_undead"),
+        BoomerangGameTests::smiteDealsBonusDamageToUndead);
+    map.put(
+        id("bane_of_arthropods_deals_bonus_damage_and_slows_spiders"),
+        BoomerangGameTests::baneOfArthropodsDealsBonusDamageAndSlowsSpiders);
     map.put(
         id("tier_range_progression_scales_upward"),
         BoomerangGameTests::tierRangeProgressionScalesUpward);
@@ -97,7 +121,7 @@ public final class BoomerangGameTests {
   }
 
   private static void allRecipesLoadedOnServer(final GameTestHelper helper) {
-    final List<String> weaponIds =
+    final List<String> recipeIds =
         List.of(
             "wooden_boomerang",
             "enchanted_boomerang",
@@ -105,35 +129,332 @@ public final class BoomerangGameTests {
             "flamarang",
             "thorn_chakram",
             "prismarine_disc",
-            "light_disc");
+            "light_disc",
+            "guide_book");
     final var recipes = helper.getLevel().recipeAccess();
-    for (final String weaponId : weaponIds) {
-      final var key = ResourceKey.create(Registries.RECIPE, Roundtrip.id(weaponId));
+    for (final String recipeId : recipeIds) {
+      final var key = ResourceKey.create(Registries.RECIPE, Roundtrip.id(recipeId));
       helper.assertTrue(
-          recipes.byKey(key).isPresent(), "Recipe failed to load on server: " + weaponId);
+          recipes.byKey(key).isPresent(), "Recipe failed to load on server: " + recipeId);
     }
+
+    final var guideHolder =
+        recipes
+            .byKey(ResourceKey.create(Registries.RECIPE, Roundtrip.id("guide_book")))
+            .orElseThrow();
+    helper.assertTrue(
+        guideHolder.value() instanceof CraftingRecipe, "guide_book must be a CraftingRecipe");
+    final CraftingRecipe guideRecipe = (CraftingRecipe) guideHolder.value();
+    final CraftingInput validInput =
+        CraftingInput.of(
+            3,
+            1,
+            List.of(
+                new ItemStack(Items.BOOK),
+                new ItemStack(Items.OAK_PLANKS),
+                new ItemStack(Items.STICK)));
+    final CraftingInput missingStick =
+        CraftingInput.of(2, 1, List.of(new ItemStack(Items.BOOK), new ItemStack(Items.OAK_PLANKS)));
+    helper.assertTrue(
+        guideRecipe.matches(validInput, helper.getLevel()),
+        "guide_book recipe must match Book + Planks + Stick");
+    helper.assertTrue(
+        !guideRecipe.matches(missingStick, helper.getLevel()),
+        "guide_book recipe must reject incomplete ingredients");
+    final ItemStack crafted = guideRecipe.assemble(validInput);
+    helper.assertTrue(
+        ItemStack.isSameItemSameComponents(crafted, GuideBook.create()),
+        "crafted Roundtrip Guide must match GuideBook.create()");
     helper.succeed();
   }
 
   private static void enchantmentTagsMatchTierRules(final GameTestHelper helper) {
     final var enchantments =
         helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-    final ItemStack wood = new ItemStack(ModItems.WOODEN_BOOMERANG);
-    final ItemStack disc = new ItemStack(ModItems.LIGHT_DISC);
-    final var knockback = enchantments.getOrThrow(Enchantments.KNOCKBACK).value();
-    final var sharpness = enchantments.getOrThrow(Enchantments.SHARPNESS).value();
-    final var fireAspect = enchantments.getOrThrow(Enchantments.FIRE_ASPECT).value();
-    final var sweeping = enchantments.getOrThrow(Enchantments.SWEEPING_EDGE).value();
+    final List<ItemStack> durableBoomerangs = durableBoomerangStacks();
+    final List<ItemStack> stackableDiscs = stackableDiscStacks();
 
-    helper.assertTrue(
-        knockback.canEnchant(wood), "durable boomerangs must accept Knockback as documented");
-    helper.assertTrue(sharpness.canEnchant(wood), "durable boomerangs must accept Sharpness");
-    helper.assertTrue(fireAspect.canEnchant(wood), "durable boomerangs must accept Fire Aspect");
-    helper.assertTrue(
-        !sweeping.canEnchant(wood), "boomerangs should not accept Sweeping Edge on 26.x");
-    helper.assertTrue(!knockback.canEnchant(disc), "stackable discs must reject Knockback");
-    helper.assertTrue(!sharpness.canEnchant(disc), "stackable discs must reject Sharpness");
+    final Holder.Reference<Enchantment> windthrow = enchantments.getOrThrow(ModTags.WINDTHROW);
+    final Holder.Reference<Enchantment> ricochet = enchantments.getOrThrow(ModTags.RICOCHET);
+    final Enchantment knockback = enchantments.getOrThrow(Enchantments.KNOCKBACK).value();
+    final Enchantment sharpness = enchantments.getOrThrow(Enchantments.SHARPNESS).value();
+    final Enchantment smite = enchantments.getOrThrow(Enchantments.SMITE).value();
+    final Enchantment bane = enchantments.getOrThrow(Enchantments.BANE_OF_ARTHROPODS).value();
+    final Enchantment fireAspect = enchantments.getOrThrow(Enchantments.FIRE_ASPECT).value();
+    final Enchantment unbreaking = enchantments.getOrThrow(Enchantments.UNBREAKING).value();
+    final Enchantment mending = enchantments.getOrThrow(Enchantments.MENDING).value();
+    final Enchantment sweeping = enchantments.getOrThrow(Enchantments.SWEEPING_EDGE).value();
+    final Enchantment depthStrider = enchantments.getOrThrow(Enchantments.DEPTH_STRIDER).value();
+
+    for (final ItemStack boomerang : durableBoomerangs) {
+      helper.assertTrue(
+          boomerang.isEnchantable(), "durable boomerangs must work at the enchanting table");
+      helper.assertTrue(
+          windthrow.value().canEnchant(boomerang), "durable boomerangs accept Windthrow");
+      helper.assertTrue(
+          ricochet.value().canEnchant(boomerang), "durable boomerangs accept Ricochet");
+      helper.assertTrue(knockback.canEnchant(boomerang), "durable boomerangs accept Knockback");
+      helper.assertTrue(sharpness.canEnchant(boomerang), "durable boomerangs accept Sharpness");
+      helper.assertTrue(smite.canEnchant(boomerang), "durable boomerangs accept Smite");
+      helper.assertTrue(bane.canEnchant(boomerang), "durable boomerangs accept Bane of Arthropods");
+      helper.assertTrue(fireAspect.canEnchant(boomerang), "durable boomerangs accept Fire Aspect");
+      helper.assertTrue(unbreaking.canEnchant(boomerang), "durable boomerangs accept Unbreaking");
+      helper.assertTrue(mending.canEnchant(boomerang), "durable boomerangs accept Mending");
+      helper.assertTrue(
+          !sweeping.canEnchant(boomerang), "boomerangs must reject Sweeping Edge on 26.x");
+      helper.assertTrue(
+          !depthStrider.canEnchant(boomerang), "boomerangs must reject Depth Strider");
+    }
+
+    for (final ItemStack disc : stackableDiscs) {
+      helper.assertTrue(
+          !disc.isEnchantable(), "stackable discs must stay off the enchanting table");
+      helper.assertTrue(!windthrow.value().canEnchant(disc), "stackable discs reject Windthrow");
+      helper.assertTrue(!ricochet.value().canEnchant(disc), "stackable discs reject Ricochet");
+      helper.assertTrue(!knockback.canEnchant(disc), "stackable discs reject Knockback");
+      helper.assertTrue(!sharpness.canEnchant(disc), "stackable discs reject Sharpness");
+      helper.assertTrue(!smite.canEnchant(disc), "stackable discs reject Smite");
+      helper.assertTrue(!bane.canEnchant(disc), "stackable discs reject Bane of Arthropods");
+      helper.assertTrue(!fireAspect.canEnchant(disc), "stackable discs reject Fire Aspect");
+      helper.assertTrue(!unbreaking.canEnchant(disc), "stackable discs reject Unbreaking");
+      helper.assertTrue(!mending.canEnchant(disc), "stackable discs reject Mending");
+      helper.assertTrue(!sweeping.canEnchant(disc), "stackable discs reject Sweeping Edge");
+      helper.assertTrue(!depthStrider.canEnchant(disc), "stackable discs reject Depth Strider");
+    }
+
+    for (final Holder.Reference<Enchantment> custom : List.of(windthrow, ricochet)) {
+      helper.assertTrue(
+          custom.is(EnchantmentTags.NON_TREASURE), "custom enchantments must be non-treasure");
+      helper.assertTrue(
+          custom.is(EnchantmentTags.IN_ENCHANTING_TABLE),
+          "custom enchantments must appear on the enchanting table");
+      helper.assertTrue(
+          custom.is(EnchantmentTags.TRADEABLE),
+          "custom enchantments must appear in villager trades");
+      helper.assertTrue(
+          custom.is(EnchantmentTags.ON_RANDOM_LOOT),
+          "custom enchantments must appear in loot chests");
+    }
     helper.succeed();
+  }
+
+  private static void enchantingTableRollsCustomEnchantmentsForBoomerangsOnly(
+      final GameTestHelper helper) {
+    final var enchantments =
+        helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+    final var inTableTag = enchantments.getOrThrow(EnchantmentTags.IN_ENCHANTING_TABLE);
+
+    for (final ItemStack boomerang : durableBoomerangStacks()) {
+      boolean sawWindthrow = false;
+      boolean sawRicochet = false;
+      for (long seed = 1L; seed <= 200L && !(sawWindthrow && sawRicochet); seed++) {
+        final List<EnchantmentInstance> rolled =
+            EnchantmentHelper.selectEnchantment(
+                RandomSource.create(seed), boomerang.copy(), 30, inTableTag.stream());
+        for (final EnchantmentInstance entry : rolled) {
+          if (entry.enchantment().is(ModTags.WINDTHROW)) {
+            sawWindthrow = true;
+          }
+          if (entry.enchantment().is(ModTags.RICOCHET)) {
+            sawRicochet = true;
+          }
+        }
+      }
+      helper.assertTrue(
+          sawWindthrow, "enchanting table must roll Windthrow for " + boomerang.getItem());
+      helper.assertTrue(
+          sawRicochet, "enchanting table must roll Ricochet for " + boomerang.getItem());
+    }
+
+    for (final ItemStack disc : stackableDiscStacks()) {
+      for (long seed = 1L; seed <= 20L; seed++) {
+        final List<EnchantmentInstance> rolled =
+            EnchantmentHelper.selectEnchantment(
+                RandomSource.create(seed), disc.copy(), 30, inTableTag.stream());
+        helper.assertTrue(
+            rolled.isEmpty(), "enchanting table must never roll enchantments on stackable discs");
+      }
+    }
+    helper.succeed();
+  }
+
+  private static void survivalAnvilEnchantsBoomerangsAndRejectsDiscs(final GameTestHelper helper) {
+    final var enchantments =
+        helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+    final Player survivalPlayer = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Holder.Reference<Enchantment> smite = enchantments.getOrThrow(Enchantments.SMITE);
+    final Holder.Reference<Enchantment> windthrow = enchantments.getOrThrow(ModTags.WINDTHROW);
+    final Holder.Reference<Enchantment> depthStrider =
+        enchantments.getOrThrow(Enchantments.DEPTH_STRIDER);
+
+    final ItemStack enchantedChakram =
+        combineInAnvil(
+            survivalPlayer,
+            new ItemStack(ModItems.THORN_CHAKRAM),
+            EnchantmentHelper.createBook(new EnchantmentInstance(smite, 3)));
+    helper.assertTrue(
+        !enchantedChakram.isEmpty()
+            && EnchantmentHelper.getItemEnchantmentLevel(smite, enchantedChakram) == 3,
+        "Survival anvil must apply Smite III book to Jade Chakram");
+
+    final ItemStack rejectedDepthStrider =
+        combineInAnvil(
+            survivalPlayer,
+            new ItemStack(ModItems.WOODEN_BOOMERANG),
+            EnchantmentHelper.createBook(new EnchantmentInstance(depthStrider, 3)));
+    helper.assertTrue(
+        rejectedDepthStrider.isEmpty(),
+        "Survival anvil must reject Depth Strider on durable boomerangs");
+
+    for (final ItemStack disc :
+        List.of(
+            new ItemStack(ModItems.PRISMARINE_DISC, 1),
+            new ItemStack(ModItems.PRISMARINE_DISC, 3),
+            new ItemStack(ModItems.LIGHT_DISC, 1),
+            new ItemStack(ModItems.LIGHT_DISC, 5))) {
+      final ItemStack rejectedWindthrow =
+          combineInAnvil(
+              survivalPlayer,
+              disc.copy(),
+              EnchantmentHelper.createBook(new EnchantmentInstance(windthrow, 3)));
+      final ItemStack rejectedSmite =
+          combineInAnvil(
+              survivalPlayer,
+              disc.copy(),
+              EnchantmentHelper.createBook(new EnchantmentInstance(smite, 3)));
+      helper.assertTrue(
+          rejectedWindthrow.isEmpty() && rejectedSmite.isEmpty(),
+          "Survival anvil must reject books on unenchantable stackable discs");
+    }
+    helper.succeed();
+  }
+
+  private static ItemStack combineInAnvil(
+      final Player player, final ItemStack left, final ItemStack right) {
+    final AnvilMenu anvil = new AnvilMenu(0, player.getInventory());
+    anvil.getSlot(0).set(left);
+    anvil.getSlot(1).set(right);
+    anvil.createResult();
+    return anvil.getSlot(2).getItem().copy();
+  }
+
+  private static void smiteDealsBonusDamageToUndead(final GameTestHelper helper) {
+    final var enchantments =
+        helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+    final Holder.Reference<Enchantment> smite = enchantments.getOrThrow(Enchantments.SMITE);
+
+    // Solid platforms + sunshade over Skeleton so it cannot burn before impact.
+    helper.setBlock(new BlockPos(2, 1, 5), Blocks.STONE);
+    helper.setBlock(new BlockPos(2, 5, 5), Blocks.STONE);
+    helper.setBlock(new BlockPos(6, 1, 5), Blocks.STONE);
+
+    final LivingEntity undead =
+        helper.spawnWithNoFreeWill(EntityType.SKELETON, new BlockPos(2, 2, 5));
+    final LivingEntity control =
+        helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(6, 2, 5));
+    final float undeadStart = undead.getHealth();
+    final float controlStart = control.getHealth();
+
+    final ItemStack undeadWeapon = new ItemStack(ModItems.WOODEN_BOOMERANG);
+    undeadWeapon.enchant(smite, 3);
+    final ItemStack controlWeapon = new ItemStack(ModItems.WOODEN_BOOMERANG);
+    controlWeapon.enchant(smite, 3);
+
+    final Player undeadThrower = spawnThrower(helper, new Vec3(2.5, 2.0, 2.5), undeadWeapon);
+    final Player controlThrower = spawnThrower(helper, new Vec3(6.5, 2.0, 2.5), controlWeapon);
+
+    ModItems.WOODEN_BOOMERANG.use(helper.getLevel(), undeadThrower, InteractionHand.MAIN_HAND);
+    ModItems.WOODEN_BOOMERANG.use(helper.getLevel(), controlThrower, InteractionHand.MAIN_HAND);
+
+    helper.succeedWhen(
+        () -> {
+          final float undeadDamage = undeadStart - undead.getHealth();
+          final float controlDamage = controlStart - control.getHealth();
+          helper.assertTrue(
+              Math.abs(undeadDamage - 12.5F) < 0.01F,
+              "Smite III Wooden Boomerang must deal 12.5 damage to undead, got " + undeadDamage);
+          helper.assertTrue(
+              Math.abs(controlDamage - 5.0F) < 0.01F,
+              "Smite III Wooden Boomerang must deal base 5.0 damage to non-undead, got "
+                  + controlDamage);
+        });
+  }
+
+  private static void baneOfArthropodsDealsBonusDamageAndSlowsSpiders(final GameTestHelper helper) {
+    final var enchantments =
+        helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+    final Holder.Reference<Enchantment> bane =
+        enchantments.getOrThrow(Enchantments.BANE_OF_ARTHROPODS);
+
+    // Raise Spider by 1 block so its 0.9-tall hitbox sits directly on the player's horizontal aim.
+    helper.setBlock(new BlockPos(2, 2, 5), Blocks.STONE);
+    helper.setBlock(new BlockPos(6, 1, 5), Blocks.STONE);
+
+    final LivingEntity spider =
+        helper.spawnWithNoFreeWill(EntityType.SPIDER, new BlockPos(2, 3, 5));
+    final LivingEntity control =
+        helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(6, 2, 5));
+    final float spiderStart = spider.getHealth();
+    final float controlStart = control.getHealth();
+
+    final ItemStack spiderWeapon = new ItemStack(ModItems.WOODEN_BOOMERANG);
+    spiderWeapon.enchant(bane, 3);
+    final ItemStack controlWeapon = new ItemStack(ModItems.WOODEN_BOOMERANG);
+    controlWeapon.enchant(bane, 3);
+
+    final Player spiderThrower = spawnThrower(helper, new Vec3(2.5, 2.0, 2.5), spiderWeapon);
+    final Player controlThrower = spawnThrower(helper, new Vec3(6.5, 2.0, 2.5), controlWeapon);
+
+    ModItems.WOODEN_BOOMERANG.use(helper.getLevel(), spiderThrower, InteractionHand.MAIN_HAND);
+    ModItems.WOODEN_BOOMERANG.use(helper.getLevel(), controlThrower, InteractionHand.MAIN_HAND);
+
+    helper.succeedWhen(
+        () -> {
+          final float spiderDamage = spiderStart - spider.getHealth();
+          final float controlDamage = controlStart - control.getHealth();
+          helper.assertTrue(
+              Math.abs(spiderDamage - 12.5F) < 0.01F,
+              "Bane III Wooden Boomerang must deal 12.5 damage to spider, got " + spiderDamage);
+          helper.assertTrue(
+              Math.abs(controlDamage - 5.0F) < 0.01F,
+              "Bane III Wooden Boomerang must deal base 5.0 damage to non-arthropod, got "
+                  + controlDamage);
+          final MobEffectInstance slowness = spider.getEffect(MobEffects.SLOWNESS);
+          helper.assertTrue(
+              slowness != null
+                  && slowness.getAmplifier() == 3
+                  && slowness.getDuration() >= 25
+                  && slowness.getDuration() <= 50,
+              "Bane III must apply Slowness IV (30-50 ticks) to spiders");
+          helper.assertTrue(
+              !control.hasEffect(MobEffects.SLOWNESS),
+              "Bane of Arthropods must not apply Slowness to non-arthropods");
+        });
+  }
+
+  private static List<ItemStack> durableBoomerangStacks() {
+    return List.of(
+        new ItemStack(ModItems.WOODEN_BOOMERANG),
+        new ItemStack(ModItems.ENCHANTED_BOOMERANG),
+        new ItemStack(ModItems.ICE_BOOMERANG),
+        new ItemStack(ModItems.FLAMARANG),
+        new ItemStack(ModItems.THORN_CHAKRAM));
+  }
+
+  private static List<ItemStack> stackableDiscStacks() {
+    return List.of(new ItemStack(ModItems.PRISMARINE_DISC), new ItemStack(ModItems.LIGHT_DISC));
+  }
+
+  private static Player spawnThrower(
+      final GameTestHelper helper, final Vec3 relPos, final ItemStack stack) {
+    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Vec3 pos = helper.absoluteVec(relPos);
+    player.setPos(pos.x, pos.y, pos.z);
+    player.setYRot(0.0F);
+    player.setXRot(0.0F);
+    player.getInventory().setSelectedSlot(0);
+    player.getInventory().setItem(0, stack);
+    return player;
   }
 
   private static void aetherDiscSolarBurstExpandsAndReturns(final GameTestHelper helper) {
