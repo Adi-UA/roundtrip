@@ -22,5 +22,5 @@ Unmodified original downloads are kept in `art_source/` so anyone can verify the
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `sounds/boomerang_throw.ogg` | Swishes Sound Pack (`swish-1.wav`) | artisticdude | CC0 | https://opengameart.org/content/swishes-sound-pack | Converted WAV → OGG Vorbis |
 | `sounds/boomerang_hit.ogg` | Swishes Sound Pack (`swish-12.wav`) | artisticdude | CC0 | https://opengameart.org/content/swishes-sound-pack | Converted WAV → OGG Vorbis |
-| `sounds/boomerang_bounce.ogg` | Metal clang sounds (`clang - Marker #12.wav`) | bart | CC0 | https://opengameart.org/content/metal-clang-sounds | Trimmed to 0.35s and converted WAV → OGG Vorbis |
+| `sounds/boomerang_bounce.ogg` | Metal clang sounds (`clang - Marker #1.wav`) | bart | CC0 | https://opengameart.org/content/metal-clang-sounds | Trimmed leading silence to 0.19s, pitched +35%, normalized, converted WAV → OGG Vorbis |
 | `sounds/boomerang_catch.ogg` | Swishes Sound Pack (`swish-10.wav`) | artisticdude | CC0 | https://opengameart.org/content/swishes-sound-pack | Light pitch lift (+25%) and converted WAV → OGG Vorbis |
