@@ -49,11 +49,11 @@ final class FlightRulesTest {
     final BoomerangStats stats = standardStats();
     State state = FlightRules.launch(ORIGIN, new Vec3(1.0, 0.0, 0.0), stats);
 
-    state = FlightRules.step(state, ORIGIN, stats); // 2.0
+    state = FlightRules.step(state, ORIGIN, stats);
     assertEquals(Phase.OUTBOUND, state.phase());
-    state = FlightRules.step(state, ORIGIN, stats); // 4.0
+    state = FlightRules.step(state, ORIGIN, stats);
     assertEquals(Phase.OUTBOUND, state.phase());
-    state = FlightRules.step(state, ORIGIN, stats); // 6.0 -> maxRangeBlocks
+    state = FlightRules.step(state, ORIGIN, stats);
     assertEquals(Phase.RETURNING, state.phase());
   }
 
@@ -96,21 +96,26 @@ final class FlightRulesTest {
   @Test
   void bouncingDiscReflectsAcrossSurfaceNormalUpToLimit() {
     final BoomerangStats stats = bouncingDiscStats(2);
+    final double diagSpeed = Math.sqrt(2.0);
     State state = FlightRules.launch(ORIGIN, new Vec3(1.0, 0.0, 1.0), stats);
 
-    // Hit wall facing -X: X flips sign, Z keeps moving forward.
+    // Bounce 1 off wall facing -X: velocity (sqrt(2), 0, sqrt(2)) -> (-sqrt(2), 0, sqrt(2)).
     state = FlightRules.onBlockHit(state, new Vec3(-1.0, 0.0, 0.0), stats);
     assertEquals(Phase.OUTBOUND, state.phase());
     assertEquals(1, state.bounceCount());
-    assertTrue(state.velocity().x() < 0.0);
-    assertTrue(state.velocity().z() > 0.0);
+    assertEquals(-diagSpeed, state.velocity().x(), EPSILON);
+    assertEquals(0.0, state.velocity().y(), EPSILON);
+    assertEquals(diagSpeed, state.velocity().z(), EPSILON);
 
-    // Second bounce still stays outbound.
+    // Bounce 2 off wall facing -Z: velocity -> (-sqrt(2), 0, -sqrt(2)).
     state = FlightRules.onBlockHit(state, new Vec3(0.0, 0.0, -1.0), stats);
     assertEquals(Phase.OUTBOUND, state.phase());
     assertEquals(2, state.bounceCount());
+    assertEquals(-diagSpeed, state.velocity().x(), EPSILON);
+    assertEquals(0.0, state.velocity().y(), EPSILON);
+    assertEquals(-diagSpeed, state.velocity().z(), EPSILON);
 
-    // Third block hit exceeds maxBounces (2) -> returns.
+    // Third block hit exceeds maxBounces (2) -> flips to returning.
     state = FlightRules.onBlockHit(state, new Vec3(1.0, 0.0, 0.0), stats);
     assertEquals(Phase.RETURNING, state.phase());
     assertEquals(2, state.bounceCount());
@@ -135,31 +140,60 @@ final class FlightRulesTest {
   }
 
   @Test
-  void returningBoomerangHomesTowardMovingThrowerAndCatches() {
-    final BoomerangStats stats = standardStats();
-    State state =
+  void returningBoomerangSteersTowardMovingThrowerAtReturnSpeed() {
+    final BoomerangStats stats = standardStats(); // returnSpeed = 2.5
+    final State returning =
         new State(
-            new Vec3(6.0, 64.0, 0.0), new Vec3(2.0, 0.0, 0.0), Phase.RETURNING, 6.0, 0, 0, false);
-    final Vec3 movedThrower = new Vec3(0.0, 64.0, 4.0);
+            new Vec3(10.0, 64.0, 0.0), new Vec3(2.0, 0.0, 0.0), Phase.RETURNING, 10.0, 0, 0, false);
 
-    // First tick moves closer toward the moved thrower without catching yet.
-    state = FlightRules.step(state, movedThrower, stats);
-    assertFalse(state.caught());
-    assertTrue(state.velocity().x() < 0.0);
-    assertTrue(state.velocity().z() > 0.0);
+    // Tick 1: thrower is 10 blocks along -X -> velocity should be (-2.5, 0, 0), pos (7.5, 64, 0).
+    final State tick1 = FlightRules.step(returning, ORIGIN, stats);
+    assertFalse(tick1.caught());
+    assertEquals(-2.5, tick1.velocity().x(), EPSILON);
+    assertEquals(0.0, tick1.velocity().y(), EPSILON);
+    assertEquals(0.0, tick1.velocity().z(), EPSILON);
+    assertEquals(7.5, tick1.position().x(), EPSILON);
 
-    // Continue stepping until caught.
-    for (int tick = 0; tick < 10 && !state.caught(); tick++) {
-      state = FlightRules.step(state, movedThrower, stats);
-    }
-    assertTrue(state.caught());
-    assertEquals(movedThrower, state.position());
+    // Tick 2: thrower moves to (7.5, 64, 10) -> re-aims purely along +Z at returnSpeed 2.5.
+    final State tick2 = FlightRules.step(tick1, new Vec3(7.5, 64.0, 10.0), stats);
+    assertFalse(tick2.caught());
+    assertEquals(0.0, tick2.velocity().x(), EPSILON);
+    assertEquals(2.5, tick2.velocity().z(), EPSILON);
+    assertEquals(2.5, tick2.position().z(), EPSILON);
   }
 
   @Test
-  void rejectsZeroLengthAimDirection() {
+  void returningBoomerangCatchesWhenWithinCatchRange() {
+    final BoomerangStats stats = standardStats(); // returnSpeed = 2.5, catchRadius = 1.25 -> 3.75
+    final State nearby =
+        new State(
+            new Vec3(3.0, 64.0, 0.0), new Vec3(-2.5, 0.0, 0.0), Phase.RETURNING, 8.0, 0, 0, false);
+
+    final State caught = FlightRules.step(nearby, ORIGIN, stats);
+
+    assertTrue(caught.caught());
+    assertEquals(ORIGIN, caught.position());
+    assertEquals(new Vec3(0.0, 0.0, 0.0), caught.velocity());
+  }
+
+  @Test
+  void rejectsZeroLengthOrNonFiniteVectors() {
+    final BoomerangStats stats = standardStats();
     assertThrows(
         IllegalArgumentException.class,
-        () -> FlightRules.launch(ORIGIN, new Vec3(0.0, 0.0, 0.0), standardStats()));
+        () -> FlightRules.launch(ORIGIN, new Vec3(0.0, 0.0, 0.0), stats));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> FlightRules.launch(ORIGIN, new Vec3(Double.NaN, 0.0, 0.0), stats));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> FlightRules.launch(ORIGIN, new Vec3(Double.POSITIVE_INFINITY, 0.0, 0.0), stats));
+  }
+
+  @Test
+  void stateRejectsNullPhase() {
+    assertThrows(
+        NullPointerException.class,
+        () -> new State(ORIGIN, new Vec3(1.0, 0.0, 0.0), null, 0.0, 0, 0, false));
   }
 }

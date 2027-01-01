@@ -4,24 +4,22 @@ import com.roundtrip.boomerang.BoomerangStats;
 import java.util.Objects;
 
 /**
- * Pure-Java flight simulation for thrown boomerangs and spinning discs. Has zero Minecraft imports
- * so every trajectory, wall ricochet, and return curve can be tested in milliseconds.
+ * Pure-Java flight simulation for thrown boomerangs and spinning discs. Keeps zero Minecraft
+ * imports so trajectories, wall ricochets, and return homing stay version-portable and fast to
+ * test.
  */
 public final class FlightRules {
-  /** Distance (in blocks) at which a returning boomerang snaps back into the thrower's hand. */
-  public static final double CATCH_RADIUS = 1.25;
+  public static final double CATCH_RADIUS_BLOCKS = 1.25;
 
   private static final double MIN_VECTOR_LENGTH = 1e-9;
 
   private FlightRules() {}
 
-  /** Whether the boomerang is still flying away or homing back to its thrower. */
   public enum Phase {
     OUTBOUND,
     RETURNING
   }
 
-  /** Simple immutable 3D vector used by pure flight calculations. */
   public record Vec3(double x, double y, double z) {
     public Vec3 add(final Vec3 other) {
       return new Vec3(x + other.x, y + other.y, z + other.z);
@@ -43,16 +41,17 @@ public final class FlightRules {
       return Math.sqrt(dot(this));
     }
 
+    /** Returns a unit vector in the same direction, or throws if zero-length or non-finite. */
     public Vec3 normalized() {
       final double len = length();
-      if (len < MIN_VECTOR_LENGTH) {
-        throw new IllegalArgumentException("Cannot normalize a zero-length vector");
+      if (!Double.isFinite(len) || len < MIN_VECTOR_LENGTH) {
+        throw new IllegalArgumentException(
+            "Cannot normalize a zero-length or non-finite vector: " + this);
       }
       return scale(1.0 / len);
     }
   }
 
-  /** Immutable snapshot of a thrown boomerang's flight state for one simulation tick. */
   public record State(
       Vec3 position,
       Vec3 velocity,
@@ -60,9 +59,18 @@ public final class FlightRules {
       double distanceTraveled,
       int bounceCount,
       int mobHitCount,
-      boolean caught) {}
+      boolean caught) {
+    public State {
+      Objects.requireNonNull(position, "position must not be null");
+      Objects.requireNonNull(velocity, "velocity must not be null");
+      Objects.requireNonNull(phase, "phase must not be null");
+    }
+  }
 
-  /** Creates the initial outbound flight state from a launch origin and aim direction. */
+  /**
+   * Launches an outbound boomerang along {@code aimDirection}. Throws {@link
+   * IllegalArgumentException} if {@code aimDirection} is zero-length or non-finite.
+   */
   public static State launch(
       final Vec3 origin, final Vec3 aimDirection, final BoomerangStats stats) {
     Objects.requireNonNull(origin, "origin must not be null");
@@ -73,7 +81,6 @@ public final class FlightRules {
     return new State(origin, velocity, Phase.OUTBOUND, 0.0, 0, 0, false);
   }
 
-  /** Advances flight by one tick given the thrower's current position. */
   public static State step(
       final State current, final Vec3 throwerPosition, final BoomerangStats stats) {
     Objects.requireNonNull(current, "current must not be null");
@@ -89,7 +96,6 @@ public final class FlightRules {
     return stepReturning(current, throwerPosition, stats);
   }
 
-  /** Updates flight state after striking a mob (turns around immediately or consumes pierce). */
   public static State onMobHit(final State current, final BoomerangStats stats) {
     Objects.requireNonNull(current, "current must not be null");
     Objects.requireNonNull(stats, "stats must not be null");
@@ -113,7 +119,11 @@ public final class FlightRules {
         false);
   }
 
-  /** Updates flight state after striking a solid block face with the given surface normal. */
+  /**
+   * Reflects an outbound boomerang off {@code surfaceNormal} up to {@code maxBounces}, then flips
+   * to returning. Returning boomerangs pass through blocks unchanged. Throws {@link
+   * IllegalArgumentException} if {@code surfaceNormal} is zero-length or non-finite when bouncing.
+   */
   public static State onBlockHit(
       final State current, final Vec3 surfaceNormal, final BoomerangStats stats) {
     Objects.requireNonNull(current, "current must not be null");
@@ -168,7 +178,7 @@ public final class FlightRules {
       final State current, final Vec3 throwerPosition, final BoomerangStats stats) {
     final Vec3 toThrower = throwerPosition.subtract(current.position());
     final double distance = toThrower.length();
-    if (distance <= CATCH_RADIUS || distance <= stats.returnSpeed()) {
+    if (distance <= stats.returnSpeed() + CATCH_RADIUS_BLOCKS) {
       return new State(
           throwerPosition,
           new Vec3(0.0, 0.0, 0.0),
@@ -181,15 +191,13 @@ public final class FlightRules {
 
     final Vec3 homingVelocity = toThrower.normalized().scale(stats.returnSpeed());
     final Vec3 nextPosition = current.position().add(homingVelocity);
-    final boolean caught = throwerPosition.subtract(nextPosition).length() <= CATCH_RADIUS;
-
     return new State(
-        caught ? throwerPosition : nextPosition,
-        caught ? new Vec3(0.0, 0.0, 0.0) : homingVelocity,
+        nextPosition,
+        homingVelocity,
         Phase.RETURNING,
         current.distanceTraveled() + homingVelocity.length(),
         current.bounceCount(),
         current.mobHitCount(),
-        caught);
+        false);
   }
 }
