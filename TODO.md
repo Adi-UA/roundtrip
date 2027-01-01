@@ -2,10 +2,11 @@
 
 ## Open now
 
-- [ ] Settle the open v1 design decisions in `openspec/plans/roundtrip-v1.md`.
-- [ ] Confirm target Minecraft version and multi-loader build setup.
-- [ ] Source CC0 / CC-BY pixel art candidates for boomerangs and spinning discs on itch.io and OpenGameArt.
+- [ ] Scaffold MC 26.3 MultiLoader Gradle build (`common/`, `fabric/`, `neoforge/`, `forge/`) and empty entrypoints.
+- [ ] Write first OpenSpec change (`boomerang-flight-core`) covering `BoomerangStats` and `FlightRules`.
+- [ ] Implement `BoomerangStats` and `FlightRules` (skeleton commit -> implementation -> JUnit tests).
+- [ ] Download verified CC0 sprite & sound packs into `art_source/` and log attribution in `CREDITS.md`.
 
 ## Blockers
 
-- None yet.
+- None.

@@ -15,10 +15,11 @@ Done means: A playable multi-loader Minecraft mod (Fabric, NeoForge, Forge) with
 - Enchantments & combat: Single boomerangs support vanilla melee enchantments (Sharpness, Smite, Bane of Arthropods, Knockback, Fire Aspect, Looting, Unbreaking, Mending) plus two data-driven custom enchantments: **Windthrow** (range & speed) and **Ricochet** (extra wall bounces). Stackable discs are unenchantable so stacks never break.
 - Code layout (`common/src/main/java/com/roundtrip/`): Domain-first layout with consistent naming — `platform/` (`PlatformHelper`), `registry/` (`ModItems`, `ModEntities`, `ModTags`), `boomerang/` (`BoomerangStats`, `BoomerangItem`, `BoomerangEntity`) + `boomerang/rules/` (`FlightRules`, `ImpactRules`, `CatchRules`), `guide/` (`GuideBookItem`), and `client/` (`BoomerangRenderer`, `BoomerangEffects`). Pure logic (`BoomerangStats`, `FlightRules`) has zero Minecraft imports.
 - Modpack & server-admin friendliness: Expose predictable tuning knobs as world **gamerules** (e.g. damage multiplier, range multiplier, max bounce cap) plus **datapack tags** for recipes/loot/enchantments. Keep mixin footprint near-zero and test compatibility so Roundtrip drops cleanly into modpacks.
+- Asset packs (all verified CC0): **CC0 Ranged Icons** (`Fleurman` / `AntumDeluge`, boomerangs), **Idylwild's Aerial Arsenal** (`Idylwild`, chakram + shurikens), **Angel Weapons - Set** (`Cethiel`, celestial chakram for Light Disc), and **Ninja Adventure** (`pixel-boy`, native 16×16 items/guidebook/SFX), plus CC0 sounds from **Swishes Sound Pack** (`artisticdude`), **Metal clang sounds** (`bart`), and **Bell dings/chimes** (`PWL`). Originals go in `art_source/` with full credit in `CREDITS.md`; swappable anytime.
 
 ## Open now
 
-- [ ] Asset packs: select CC0 / CC-BY sprite and sound packs from itch.io / OpenGameArt for the v1 roster.
+- *(All v1 planning decisions settled — ready to scaffold Gradle and propose the first OpenSpec change.)*
 
 ## Open later
 
