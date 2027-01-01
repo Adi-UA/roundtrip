@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Draws thrown boomerangs and spinning discs flat, spinning rapidly in 3D space, and glowing at
@@ -63,6 +64,11 @@ public final class BoomerangRenderer
         poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
     poseStack.popPose();
     super.submit(state, poseStack, collector, camera);
+  }
+
+  @Override
+  protected AABB getBoundingBoxForCulling(final BoomerangEntity entity, final float partialTicks) {
+    return super.getBoundingBoxForCulling(entity, partialTicks).inflate(1.5);
   }
 
   @Override

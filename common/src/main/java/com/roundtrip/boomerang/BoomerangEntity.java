@@ -25,6 +25,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InterpolationHandler;
+import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -89,7 +91,7 @@ public class BoomerangEntity extends Entity {
     final Vec3 look = thrower.getLookAngle();
     final BoomerangStats tuned = applyWorldAndEnchantmentModifiers(level, weaponStack, baseStats);
 
-    entity.setPos(origin.x, origin.y, origin.z);
+    entity.snapTo(origin.x, origin.y, origin.z, 0.0F, 0.0F);
     entity.entityData.set(DATA_ITEM_STACK, weaponStack.copyWithCount(1));
     entity.ownerId = thrower.getUUID();
     entity.cachedOwner = thrower;
@@ -107,6 +109,12 @@ public class BoomerangEntity extends Entity {
   }
 
   @Override
+  protected InterpolationHandler createInterpolationHandler() {
+    // 2-step linear interpolation absorbs client/server thread jitter for silky 60/120+ FPS flight.
+    return LinearInterpolationHandler.create(this, 2);
+  }
+
+  @Override
   protected void defineSynchedData(final SynchedEntityData.Builder builder) {
     builder.define(DATA_ITEM_STACK, new ItemStack(ModItems.WOODEN_BOOMERANG));
   }
@@ -115,11 +123,7 @@ public class BoomerangEntity extends Entity {
   public void tick() {
     super.tick();
     if (!(level() instanceof ServerLevel serverLevel)) {
-      // Advance smoothly using Minecraft's native xo/yo/zo -> pos interpolation for silky 60+ FPS.
-      this.xo = getX();
-      this.yo = getY();
-      this.zo = getZ();
-      setPos(position().add(getDeltaMovement()));
+      // Entity.commonTick() drives LinearInterpolationHandler + xOld/yOld/zOld smoothly on client.
       clientTickEffect.accept(this);
       return;
     }
@@ -148,23 +152,20 @@ public class BoomerangEntity extends Entity {
     }
 
     final Vec3 prevPos = position();
-    final Vec3 prevVelocity = getDeltaMovement();
     if (flightState.phase() == Phase.OUTBOUND) {
       handleOutboundBlockCollision(serverLevel, prevPos);
     }
 
     final Vec3 handTarget = owner.getEyePosition().subtract(0.0, RETURN_HAND_OFFSET_Y, 0.0);
-    flightState = FlightRules.step(flightState, toPure(handTarget), effectiveStats);
+    flightState =
+        FlightRules.step(
+            flightState, toPure(handTarget), toPure(owner.getDeltaMovement()), effectiveStats);
     final Vec3 nextPos = toMc(flightState.position());
     final Vec3 nextVelocity = toMc(flightState.velocity());
 
     handleMobCollisions(serverLevel, owner, prevPos, nextPos);
     setPos(nextPos.x, nextPos.y, nextPos.z);
     setDeltaMovement(nextVelocity);
-    // Sync velocity on meaningful direction changes without hard-teleporting client interpolation.
-    if (nextVelocity.distanceToSqr(prevVelocity) > 0.02) {
-      this.syncVelocity = true;
-    }
 
     if (flightState.caught()) {
       returnIfReturnable(owner);
@@ -283,19 +284,18 @@ public class BoomerangEntity extends Entity {
 
     final Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i());
     final Vec3 bounceOrigin = hit.getLocation().add(normal.scale(0.12));
+    final double traveledToWall = bounceOrigin.distanceTo(from);
     final State positionedAtWall =
         new State(
             toPure(bounceOrigin),
             flightState.velocity(),
             flightState.phase(),
-            flightState.distanceTraveled(),
+            flightState.distanceTraveled() + traveledToWall,
             flightState.bounceCount(),
             flightState.mobHitCount(),
             false);
     flightState = FlightRules.onBlockHit(positionedAtWall, toPure(normal), effectiveStats);
     setPos(bounceOrigin.x, bounceOrigin.y, bounceOrigin.z);
-    this.syncVelocity = true;
-    this.syncPosition = true;
 
     spawnBounceSparks(level, bounceOrigin);
     level.playSound(
