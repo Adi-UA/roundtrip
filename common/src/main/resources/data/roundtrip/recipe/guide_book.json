@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "#minecraft:planks",
+    "minecraft:stick"
+  ],
+  "result": {
+    "id": "minecraft:written_book",
+    "count": 1,
+    "components": {
+      "minecraft:item_name": "{\"translate\":\"item.roundtrip.guide_book\"}",
+      "minecraft:written_book_content": {
+        "title": {
+          "raw": "Roundtrip Guide"
+        },
+        "author": "Roundtrip",
+        "generation": 0,
+        "resolved": true,
+        "pages": [
+          { "raw": "{\"translate\":\"book.roundtrip.guide.page.1\"}" },
+          { "raw": "{\"translate\":\"book.roundtrip.guide.page.2\"}" },
+          { "raw": "{\"translate\":\"book.roundtrip.guide.page.3\"}" },
+          { "raw": "{\"translate\":\"book.roundtrip.guide.page.4\"}" },
+          { "raw": "{\"translate\":\"book.roundtrip.guide.page.5\"}" },
+          { "raw": "{\"translate\":\"book.roundtrip.guide.page.6\"}" }
+        ]
+      }
+    }
+  }
+}

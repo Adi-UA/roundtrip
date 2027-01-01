@@ -22,6 +22,13 @@ final class ImpactRulesTest {
   }
 
   @Test
+  void effectiveDamageAddsSmiteAndBaneOfArthropodsBonuses() {
+    assertEquals(22.5F, ImpactRules.effectiveDamage(10.0F, 100, 0, 5, 0), EPSILON);
+    assertEquals(15.0F, ImpactRules.effectiveDamage(10.0F, 100, 0, 0, 2), EPSILON);
+    assertEquals(26.25F, ImpactRules.effectiveDamage(10.0F, 150, 0, 3, 0), EPSILON);
+  }
+
+  @Test
   void effectiveDamageRejectsInvalidInputs() {
     assertThrows(IllegalArgumentException.class, () -> ImpactRules.effectiveDamage(0.0F, 100, 0));
     assertThrows(
@@ -31,6 +38,10 @@ final class ImpactRulesTest {
         () -> ImpactRules.effectiveDamage(Float.POSITIVE_INFINITY, 100, 0));
     assertThrows(IllegalArgumentException.class, () -> ImpactRules.effectiveDamage(5.0F, 0, 0));
     assertThrows(IllegalArgumentException.class, () -> ImpactRules.effectiveDamage(5.0F, 100, -1));
+    assertThrows(
+        IllegalArgumentException.class, () -> ImpactRules.effectiveDamage(5.0F, 100, 0, -1, 0));
+    assertThrows(
+        IllegalArgumentException.class, () -> ImpactRules.effectiveDamage(5.0F, 100, 0, 0, -1));
   }
 
   @Test
