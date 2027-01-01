@@ -33,9 +33,10 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
 
   private static final int RING_SEGMENTS = 20;
   private static final float RING_RADIUS = 0.24F;
-  private static final float RING_HALF_HEIGHT = 0.032F;
+  private static final float ONE_RING_HALF_HEIGHT = 0.042F;
+  private static final float HALF_HEIGHT_PER_EXTRA_RING = 0.009F;
   private static final float FIRST_RING_Y = 0.22F;
-  private static final float RING_Y_SPACING = 0.13F;
+  private static final float RING_Y_SPACING = 0.15F;
   private static final float RING_TILT_DEGREES = 11.0F;
   private static final float RING_SPIN_SPEED = 5.5F;
 
@@ -86,6 +87,11 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
     return 0;
   }
 
+  /** Every band in a set gets wider as the ring count grows, so a higher tier looks stronger. */
+  public static float ringHalfHeightFor(final int ringCount) {
+    return ONE_RING_HALF_HEIGHT + (ringCount - 1) * HALF_HEIGHT_PER_EXTRA_RING;
+  }
+
   private static int ringColorFor(final int ringCount) {
     if (ringCount >= 3) {
       return AETHER_COLOR;
@@ -107,6 +113,7 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
     final int r = (rgb >> 16) & 0xFF;
     final int g = (rgb >> 8) & 0xFF;
     final int b = rgb & 0xFF;
+    final float halfHeight = ringHalfHeightFor(ringCount);
 
     poseStack.pushPose();
     arm.translateAndRotate(poseStack);
@@ -126,7 +133,7 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
       collector.submitCustomGeometry(
           poseStack,
           RING_RENDER_TYPE,
-          (pose, buffer) -> emitRingQuadStrip(pose, buffer, radius, r, g, b));
+          (pose, buffer) -> emitRingQuadStrip(pose, buffer, radius, halfHeight, r, g, b));
       poseStack.popPose();
     }
     poseStack.popPose();
@@ -136,6 +143,7 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
       final PoseStack.Pose pose,
       final VertexConsumer buffer,
       final float radius,
+      final float halfHeight,
       final int r,
       final int g,
       final int b) {
@@ -150,10 +158,10 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
       final float u0 = (float) i / RING_SEGMENTS;
       final float u1 = (float) (i + 1) / RING_SEGMENTS;
 
-      emitVertex(buffer, matrix, pose, x0, -RING_HALF_HEIGHT, z0, r, g, b, u0, 0.0F);
-      emitVertex(buffer, matrix, pose, x0, RING_HALF_HEIGHT, z0, r, g, b, u0, 1.0F);
-      emitVertex(buffer, matrix, pose, x1, RING_HALF_HEIGHT, z1, r, g, b, u1, 1.0F);
-      emitVertex(buffer, matrix, pose, x1, -RING_HALF_HEIGHT, z1, r, g, b, u1, 0.0F);
+      emitVertex(buffer, matrix, pose, x0, -halfHeight, z0, r, g, b, u0, 0.0F);
+      emitVertex(buffer, matrix, pose, x0, halfHeight, z0, r, g, b, u0, 1.0F);
+      emitVertex(buffer, matrix, pose, x1, halfHeight, z1, r, g, b, u1, 1.0F);
+      emitVertex(buffer, matrix, pose, x1, -halfHeight, z1, r, g, b, u1, 0.0F);
     }
   }
 
