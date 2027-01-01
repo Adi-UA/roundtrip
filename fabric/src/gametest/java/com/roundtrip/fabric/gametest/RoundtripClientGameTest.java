@@ -106,6 +106,10 @@ public final class RoundtripClientGameTest implements FabricClientGameTest {
         || ArmRingsLayer.ringCountForItem(ModItems.WOODEN_BOOMERANG) != 0) {
       throw new AssertionError("Arm ring counts must be 1/2/3 for Jade/Tideglass/Aether");
     }
+    if (ArmRingsLayer.ringHalfHeightFor(2) <= ArmRingsLayer.ringHalfHeightFor(1)
+        || ArmRingsLayer.ringHalfHeightFor(3) <= ArmRingsLayer.ringHalfHeightFor(2)) {
+      throw new AssertionError("Arm ring bands must get wider with each tier");
+    }
     if (Math.max(
             ArmRingsLayer.ringCountForItem(ModItems.THORN_CHAKRAM),
             ArmRingsLayer.ringCountForItem(ModItems.LIGHT_DISC))
