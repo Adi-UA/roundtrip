@@ -19,3 +19,8 @@ hs_err_pid*
 
 # Local scratch exports (root only; never ignore Minecraft data/ resources)
 /data/
+
+# Intermediate cinematic captures & full MP4 trailer (hero GIFs in media/gifs/ are tracked)
+media/clips/
+media/sheets/
+media/roundtrip_trailer.mp4

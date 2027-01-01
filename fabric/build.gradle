@@ -25,6 +25,35 @@ loom {
 	}
 }
 
+tasks.withType(JavaExec).configureEach {
+	['roundtrip.cinematic', 'roundtrip.cinematic.scene', 'roundtrip.cinematic.hd'].each { prop ->
+		def val = System.getProperty(prop)
+		if (val != null) {
+			systemProperty(prop, val)
+		}
+	}
+}
+
+afterEvaluate {
+	if (Boolean.getBoolean('roundtrip.cinematic')) {
+		tasks.named('runClientGameTest').configure {
+			doFirst {
+				def srcRun = file('../run/fabric')
+				def dstRun = file('build/run/clientGameTest')
+				['mods', 'shaderpacks', 'config'].each { sub ->
+					def fromDir = new File(srcRun, sub)
+					if (fromDir.exists()) {
+						project.copy {
+							from fromDir
+							into new File(dstRun, sub)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
 fabricApi {
 	configureTests {
 		createSourceSet = true
