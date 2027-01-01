@@ -17,6 +17,10 @@ public final class BoomerangEffects {
   private BoomerangEffects() {}
 
   public static void spawnFlightTrail(final BoomerangEntity entity) {
+    // Wait 2 ticks after launch so particles never spawn directly in front of the player's eyes.
+    if (entity.tickCount < 2) {
+      return;
+    }
     final Level level = entity.level();
     final Item item = entity.renderedItem().getItem();
     final ParticleOptions primary = primaryParticleFor(item);
@@ -63,7 +67,7 @@ public final class BoomerangEffects {
       return ParticleTypes.SNOWFLAKE;
     }
     if (item == ModItems.FLAMARANG) {
-      return ParticleTypes.FLAME;
+      return ParticleTypes.SMALL_FLAME;
     }
     if (item == ModItems.THORN_CHAKRAM) {
       return ParticleTypes.HAPPY_VILLAGER;
