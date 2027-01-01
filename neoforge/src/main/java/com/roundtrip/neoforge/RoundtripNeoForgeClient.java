@@ -6,7 +6,6 @@ import com.roundtrip.client.ArmRingsLayer;
 import com.roundtrip.client.BoomerangEffects;
 import com.roundtrip.client.BoomerangRenderer;
 import com.roundtrip.client.RoundtripKeybinds;
-import com.roundtrip.client.SkyFlashEffect;
 import com.roundtrip.network.LightDiscExpandPayload;
 import com.roundtrip.registry.ModEntities;
 import net.minecraft.client.Minecraft;
@@ -17,7 +16,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
@@ -33,13 +31,6 @@ public final class RoundtripNeoForgeClient {
     modBus.addListener(RoundtripNeoForgeClient::addLayers);
     modBus.addListener(
         (final RegisterKeyMappingsEvent event) -> event.register(RoundtripKeybinds.AETHER_BURST));
-    modBus.addListener(
-        (final RegisterGuiLayersEvent event) ->
-            event.registerBelowAll(
-                Roundtrip.id("sky_flash"),
-                (graphics, tickCounter) ->
-                    SkyFlashEffect.render(
-                        graphics, tickCounter.getGameTimeDeltaPartialTick(true))));
     NeoForge.EVENT_BUS.addListener(
         (final ClientTickEvent.Post event) ->
             RoundtripKeybinds.onClientTick(

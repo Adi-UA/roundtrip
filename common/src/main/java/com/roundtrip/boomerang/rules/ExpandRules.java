@@ -172,6 +172,26 @@ public final class ExpandRules {
       final BoomerangStats stats,
       final Vec3 fromPos,
       final Vec3 toPos) {
+    // Crisp local departure vanish ring right around the player's silhouette.
+    level.sendParticles(
+        ParticleTypes.SWEEP_ATTACK, fromPos.x, fromPos.y + 1.0, fromPos.z, 1, 0, 0, 0, 0);
+    final int vanishRingPoints = 12;
+    for (int i = 0; i < vanishRingPoints; i++) {
+      final double a = (Math.PI * 2.0 * i) / vanishRingPoints;
+      final double rx = Math.cos(a) * 0.75;
+      final double rz = Math.sin(a) * 0.75;
+      level.sendParticles(
+          ParticleTypes.PORTAL,
+          fromPos.x + rx,
+          fromPos.y + 0.9,
+          fromPos.z + rz,
+          0,
+          -rx * 0.35,
+          0.18,
+          -rz * 0.35,
+          1.0);
+    }
+
     // Luminous jade flash-step beam connecting departure to arrival.
     final double totalDist = fromPos.distanceTo(toPos);
     final int beamSteps = Math.clamp((int) Math.ceil(totalDist * 2.0), 4, 28);
@@ -214,10 +234,34 @@ public final class ExpandRules {
       }
     }
 
-    level.sendParticles(
-        ParticleTypes.HAPPY_VILLAGER, toPos.x, toPos.y + 1.0, toPos.z, 28, 1.1, 0.6, 1.1, 0.18);
-    level.sendParticles(
-        ParticleTypes.PORTAL, toPos.x, toPos.y + 1.0, toPos.z, 24, 0.7, 0.8, 0.7, 0.25);
+    // Crisp local arrival radial ring burst right around the player & weapon (no sky flash).
+    level.sendParticles(ParticleTypes.SWEEP_ATTACK, toPos.x, toPos.y + 1.0, toPos.z, 1, 0, 0, 0, 0);
+    final int arrivalRingPoints = 16;
+    for (int i = 0; i < arrivalRingPoints; i++) {
+      final double a = (Math.PI * 2.0 * i) / arrivalRingPoints;
+      final double dx = Math.cos(a);
+      final double dz = Math.sin(a);
+      level.sendParticles(
+          ParticleTypes.END_ROD,
+          toPos.x,
+          toPos.y + 0.95,
+          toPos.z,
+          0,
+          dx * 0.34,
+          0.04,
+          dz * 0.34,
+          1.0);
+      level.sendParticles(
+          ParticleTypes.HAPPY_VILLAGER,
+          toPos.x + dx * 0.6,
+          toPos.y + 0.95,
+          toPos.z + dz * 0.6,
+          1,
+          0.12,
+          0.25,
+          0.12,
+          0.08);
+    }
     level.playSound(
         null,
         toPos.x,

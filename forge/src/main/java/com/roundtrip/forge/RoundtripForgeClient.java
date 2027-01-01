@@ -6,13 +6,11 @@ import com.roundtrip.client.ArmRingsLayer;
 import com.roundtrip.client.BoomerangEffects;
 import com.roundtrip.client.BoomerangRenderer;
 import com.roundtrip.client.RoundtripKeybinds;
-import com.roundtrip.client.SkyFlashEffect;
 import com.roundtrip.registry.ModEntities;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -47,10 +45,5 @@ public final class RoundtripForgeClient {
   @SubscribeEvent
   public static void onClientTick(final TickEvent.ClientTickEvent.Post event) {
     RoundtripKeybinds.onClientTick(Minecraft.getInstance(), RoundtripForge::sendExpandToServer);
-  }
-
-  @SubscribeEvent
-  public static void onRenderGui(final CustomizeGuiOverlayEvent.Chat event) {
-    SkyFlashEffect.render(event.getGuiGraphics(), event.getPartialTick());
   }
 }
