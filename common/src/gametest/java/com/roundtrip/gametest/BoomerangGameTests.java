@@ -3,6 +3,7 @@ package com.roundtrip.gametest;
 import com.roundtrip.Roundtrip;
 import com.roundtrip.boomerang.BoomerangEntity;
 import com.roundtrip.boomerang.BoomerangItem;
+import com.roundtrip.boomerang.rules.ExpandRules;
 import com.roundtrip.guide.GuideBook;
 import com.roundtrip.registry.ModEntities;
 import com.roundtrip.registry.ModGameRules;
@@ -10,6 +11,7 @@ import com.roundtrip.registry.ModItems;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -23,6 +25,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -41,6 +44,8 @@ public final class BoomerangGameTests {
     final Map<Identifier, Consumer<GameTestHelper>> map = new LinkedHashMap<>();
     map.put(id("items_and_guide_book_registered"), BoomerangGameTests::itemsAndGuideBookRegistered);
     map.put(id("all_recipes_loaded_on_server"), BoomerangGameTests::allRecipesLoadedOnServer);
+    map.put(
+        id("enchantment_tags_match_tier_rules"), BoomerangGameTests::enchantmentTagsMatchTierRules);
     map.put(
         id("tier_range_progression_scales_upward"),
         BoomerangGameTests::tierRangeProgressionScalesUpward);
@@ -110,6 +115,27 @@ public final class BoomerangGameTests {
     helper.succeed();
   }
 
+  private static void enchantmentTagsMatchTierRules(final GameTestHelper helper) {
+    final var enchantments =
+        helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+    final ItemStack wood = new ItemStack(ModItems.WOODEN_BOOMERANG);
+    final ItemStack disc = new ItemStack(ModItems.LIGHT_DISC);
+    final var knockback = enchantments.getOrThrow(Enchantments.KNOCKBACK).value();
+    final var sharpness = enchantments.getOrThrow(Enchantments.SHARPNESS).value();
+    final var fireAspect = enchantments.getOrThrow(Enchantments.FIRE_ASPECT).value();
+    final var sweeping = enchantments.getOrThrow(Enchantments.SWEEPING_EDGE).value();
+
+    helper.assertTrue(
+        knockback.canEnchant(wood), "durable boomerangs must accept Knockback as documented");
+    helper.assertTrue(sharpness.canEnchant(wood), "durable boomerangs must accept Sharpness");
+    helper.assertTrue(fireAspect.canEnchant(wood), "durable boomerangs must accept Fire Aspect");
+    helper.assertTrue(
+        !sweeping.canEnchant(wood), "boomerangs should not accept Sweeping Edge on 26.x");
+    helper.assertTrue(!knockback.canEnchant(disc), "stackable discs must reject Knockback");
+    helper.assertTrue(!sharpness.canEnchant(disc), "stackable discs must reject Sharpness");
+    helper.succeed();
+  }
+
   private static void aetherDiscSolarBurstExpandsAndReturns(final GameTestHelper helper) {
     final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
@@ -151,7 +177,8 @@ public final class BoomerangGameTests {
     player.getInventory().setSelectedSlot(0);
     player.getInventory().setItem(0, new ItemStack(ModItems.PRISMARINE_DISC, 1));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 5));
+    // Spawn off the direct throw axis so direct flight cannot hit the cow; only the vortex can.
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(7, 2, 5));
     final float initialHealth = target.getHealth();
 
     ModItems.PRISMARINE_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -159,13 +186,25 @@ public final class BoomerangGameTests {
     helper.assertValueEqual(spawned.size(), 1, "one Tideglass Disc launched");
 
     final BoomerangEntity disc = spawned.getFirst();
+    final Vec3 vortexCenter = disc.position();
+    final double initialDist = target.position().distanceTo(vortexCenter);
     helper.assertTrue(disc.triggerTidalVortex(helper.getLevel(), player), "Tidal Vortex triggered");
     helper.assertTrue(disc.isExpanded(), "Tideglass Disc marked expanded during vortex");
     helper.assertTrue(!disc.canTidalVortex(), "Tidal Vortex cannot trigger twice in one throw");
 
+    final AtomicBoolean pulledInward = new AtomicBoolean(false);
+    helper.onEachTick(
+        () -> {
+          if (target.position().distanceTo(vortexCenter) < initialDist - 0.15) {
+            pulledInward.set(true);
+          }
+        });
+
     helper.succeedWhen(
         () -> {
           helper.assertTrue(target.getHealth() < initialHealth, "mob took vortex splash damage");
+          helper.assertTrue(target.hasEffect(MobEffects.SLOWNESS), "vortex must apply Slowness");
+          helper.assertTrue(pulledInward.get(), "vortex must pull off-axis mob inward");
           helper.assertTrue(
               player.getInventory().getItem(0).is(ModItems.PRISMARINE_DISC),
               "Tideglass Disc returned cleanly to slot 0");
@@ -297,11 +336,27 @@ public final class BoomerangGameTests {
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
     helper.assertTrue(player.getInventory().getItem(1).isEmpty(), "disc left slot 1 on throw");
 
+    final AtomicBoolean reflectedOffWall = new AtomicBoolean(false);
+    final double wallZ = helper.absoluteVec(new Vec3(0.0, 0.0, 7.0)).z;
+    helper.onEachTick(
+        () -> {
+          for (final BoomerangEntity entity : nearbyBoomerangs(helper, start)) {
+            final Vec3 vel = entity.getDeltaMovement();
+            // After reflecting off the Z=7 wall, Z velocity flips negative while +X keeps moving.
+            if (entity.getZ() >= wallZ - 2.0 && vel.z < -0.2 && vel.x > 0.15) {
+              reflectedOffWall.set(true);
+            }
+          }
+        });
+
     helper.succeedWhen(
-        () ->
-            helper.assertTrue(
-                player.getInventory().getItem(1).is(ModItems.LIGHT_DISC),
-                "angled bouncing Light Disc returned cleanly to slot 1"));
+        () -> {
+          helper.assertTrue(
+              reflectedOffWall.get(), "Light Disc must reflect off the stone wall at an angle");
+          helper.assertTrue(
+              player.getInventory().getItem(1).is(ModItems.LIGHT_DISC),
+              "angled bouncing Light Disc returned cleanly to slot 1");
+        });
   }
 
   private static void discDoesNotTunnelThroughFloor(final GameTestHelper helper) {
@@ -326,13 +381,20 @@ public final class BoomerangGameTests {
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 
-    helper.succeedWhen(
+    final AtomicBoolean tunneled = new AtomicBoolean(false);
+    helper.onEachTick(
         () -> {
           for (final BoomerangEntity entity : nearbyBoomerangs(helper, start)) {
-            helper.assertTrue(
-                entity.getY() >= floorTopY - 0.5,
-                "bouncing disc tunneled below floor: y=" + entity.getY());
+            if (entity.getY() < floorTopY - 0.5) {
+              tunneled.set(true);
+              helper.fail("bouncing disc tunneled below floor: y=" + entity.getY());
+            }
           }
+        });
+
+    helper.succeedWhen(
+        () -> {
+          helper.assertTrue(!tunneled.get(), "bouncing disc must never tunnel below floor");
           helper.assertTrue(
               player.getInventory().getItem(1).is(ModItems.LIGHT_DISC),
               "corner-bouncing Light Disc returned cleanly to slot 1");
@@ -340,6 +402,10 @@ public final class BoomerangGameTests {
   }
 
   private static void iceBoomerangChillsMob(final GameTestHelper helper) {
+    // Give the cow solid ground at the same height as the player so it doesn't fall out of the
+    // throw line before the boomerang arrives.
+    helper.setBlock(new BlockPos(4, 1, 6), Blocks.STONE);
+    helper.setBlock(new BlockPos(7, 1, 5), Blocks.STONE);
     final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
@@ -349,16 +415,23 @@ public final class BoomerangGameTests {
     player.getInventory().setItem(0, new ItemStack(ModItems.ICE_BOOMERANG));
 
     final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 6));
+    final LivingEntity bystander =
+        helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(7, 2, 5));
     final float initialHealth = target.getHealth();
+    final float bystanderHealth = bystander.getHealth();
 
     ModItems.ICE_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 
     helper.succeedWhen(
         () -> {
           helper.assertTrue(
-              target.getHealth() < initialHealth, "pig took damage from Ice Boomerang");
+              target.getHealth() < initialHealth, "cow took damage from Ice Boomerang");
           helper.assertTrue(
-              target.hasEffect(MobEffects.SLOWNESS), "pig received frost slowness effect");
+              target.hasEffect(MobEffects.SLOWNESS), "cow received frost slowness effect");
+          helper.assertValueEqual(
+              bystander.getHealth(),
+              bystanderHealth,
+              "off-axis bystander outside blade radius must not take phantom damage");
         });
   }
 
@@ -384,21 +457,29 @@ public final class BoomerangGameTests {
         () -> {
           final List<BoomerangEntity> discs = nearbyBoomerangs(helper, start);
           helper.assertTrue(discs.size() == 2, "both dual-wielded boomerangs should be airborne");
-          final BoomerangEntity aether =
-              discs.stream().filter(BoomerangEntity::canSolarBurst).findFirst().orElseThrow();
-          final BoomerangEntity jade =
-              discs.stream().filter(BoomerangEntity::canJadeBlink).findFirst().orElseThrow();
 
-          // Priority 1: Aether Solar Burst triggers without teleporting the player.
-          helper.assertTrue(
-              aether.triggerSolarBurst(helper.getLevel(), player), "Aether Solar Burst triggers");
+          // Priority 1 via real dispatcher: Aether Solar Burst triggers without blinking.
+          helper.assertValueEqual(
+              ExpandRules.triggerForOwner(helper.getLevel(), player),
+              1,
+              "first ability press must trigger Aether Solar Burst");
           helper.assertTrue(
               player.position().distanceTo(start) < 0.25,
               "Solar Burst must not accidentally trigger Jade Blink teleport");
+          helper.assertValueEqual(
+              ExpandRules.triggerForOwner(helper.getLevel(), player),
+              0,
+              "immediate spam press must be throttled");
+        });
 
-          // Priority 3: Jade Blink triggers cleanly afterwards and returns chakram to offhand.
-          helper.assertTrue(
-              jade.triggerJadeBlink(helper.getLevel(), player), "Jade Blink triggers second");
+    helper.runAfterDelay(
+        4 + (int) ExpandRules.REQUEST_THROTTLE_TICKS,
+        () -> {
+          // Priority 3 via real dispatcher: Jade Blink triggers once throttle expires.
+          helper.assertValueEqual(
+              ExpandRules.triggerForOwner(helper.getLevel(), player),
+              1,
+              "second ability press must trigger Jade Blink");
           helper.assertTrue(
               player.position().distanceTo(start) > 1.0, "player teleported to Jade Chakram");
           helper.assertTrue(
