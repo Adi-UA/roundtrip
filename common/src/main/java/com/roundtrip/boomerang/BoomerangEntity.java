@@ -133,10 +133,39 @@ public class BoomerangEntity extends Entity {
     return !isExpanded() && catchGlideTicksRemaining < 0 && renderedItem().is(ModItems.LIGHT_DISC);
   }
 
+  public boolean canTidalVortex() {
+    return !isExpanded()
+        && catchGlideTicksRemaining < 0
+        && renderedItem().is(ModItems.PRISMARINE_DISC);
+  }
+
   public boolean canJadeBlink() {
     return !isRemoved()
         && catchGlideTicksRemaining < 0
         && renderedItem().is(ModItems.THORN_CHAKRAM);
+  }
+
+  /**
+   * Triggers a Tideglass Disc Tidal Vortex, pulling nearby mobs inward and immediately snapping the
+   * disc into returning flight.
+   */
+  public boolean triggerTidalVortex(final ServerLevel level, final Player owner) {
+    if (!canTidalVortex()) {
+      return false;
+    }
+    ensureInitialized(level);
+    this.entityData.set(DATA_EXPANDED, true);
+    this.flightState =
+        new State(
+            flightState.position(),
+            flightState.velocity(),
+            Phase.RETURNING,
+            flightState.distanceTraveled(),
+            flightState.bounceCount(),
+            flightState.mobHitCount(),
+            false);
+    ExpandRules.applyTidalVortex(level, this, owner, effectiveStats, lastHitTickByMob);
+    return true;
   }
 
   /**

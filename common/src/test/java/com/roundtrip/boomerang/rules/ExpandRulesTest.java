@@ -15,6 +15,13 @@ final class ExpandRulesTest {
   }
 
   @Test
+  void enforcesCooldownBetweenTidalVortices() {
+    assertFalse(ExpandRules.canTriggerVortex(100L, 100L));
+    assertFalse(ExpandRules.canTriggerVortex(100L, 100L + ExpandRules.VORTEX_COOLDOWN_TICKS - 1));
+    assertTrue(ExpandRules.canTriggerVortex(100L, 100L + ExpandRules.VORTEX_COOLDOWN_TICKS));
+  }
+
+  @Test
   void enforcesCooldownBetweenJadeBlinks() {
     assertFalse(ExpandRules.canTriggerBlink(100L, 100L));
     assertFalse(ExpandRules.canTriggerBlink(100L, 100L + ExpandRules.BLINK_COOLDOWN_TICKS - 1));

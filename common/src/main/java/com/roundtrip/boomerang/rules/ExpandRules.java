@@ -14,6 +14,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -21,20 +23,27 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Server-side rate limiting, AoE shockwave, and safe blink-teleport rules for boomerang active
- * abilities (Aether Disc Solar Burst and Jade Chakram Blink).
+ * Server-side rate limiting, AoE shockwave, tidal vortex, and safe blink-teleport rules for
+ * boomerang active abilities (Aether Disc Solar Burst, Tideglass Disc Tidal Vortex, and Jade
+ * Chakram Blink).
  */
 public final class ExpandRules {
   public static final double AOE_RADIUS = 4.5;
   public static final float AOE_DAMAGE_MULTIPLIER = 1.25F;
   public static final float AOE_KNOCKBACK = 0.75F;
+  public static final double VORTEX_RADIUS = 5.0;
+  public static final float VORTEX_DAMAGE_MULTIPLIER = 0.50F;
+  public static final double VORTEX_PULL_SPEED = 0.65;
+  public static final int VORTEX_SLOWNESS_TICKS = 60;
   public static final long BURST_COOLDOWN_TICKS = 20L;
+  public static final long VORTEX_COOLDOWN_TICKS = 25L;
   public static final long BLINK_COOLDOWN_TICKS = 30L;
   private static final double SCAN_DIAMETER = 128.0;
   private static final double BLADE_Y_OFFSET = 0.15;
   private static final double[] BLINK_Y_OFFSETS = {0.0, 0.5, -0.5, 1.0};
 
   private static final Map<UUID, Long> LAST_BURST_TICK_BY_PLAYER = new ConcurrentHashMap<>();
+  private static final Map<UUID, Long> LAST_VORTEX_TICK_BY_PLAYER = new ConcurrentHashMap<>();
   private static final Map<UUID, Long> LAST_BLINK_TICK_BY_PLAYER = new ConcurrentHashMap<>();
 
   private ExpandRules() {}
@@ -42,6 +51,11 @@ public final class ExpandRules {
   /** Pure cooldown guard preventing rapid packet spam. */
   public static boolean canTriggerBurst(final long lastBurstTick, final long currentTick) {
     return canTriggerWithCooldown(lastBurstTick, currentTick, BURST_COOLDOWN_TICKS);
+  }
+
+  /** Pure cooldown guard for Tideglass Disc Tidal Vortex pulls. */
+  public static boolean canTriggerVortex(final long lastVortexTick, final long currentTick) {
+    return canTriggerWithCooldown(lastVortexTick, currentTick, VORTEX_COOLDOWN_TICKS);
   }
 
   /** Pure cooldown guard for Jade Chakram blink teleports. */
@@ -55,8 +69,8 @@ public final class ExpandRules {
   }
 
   /**
-   * Triggers the active ability for airborne weapons owned by {@code player}: expands all eligible
-   * Aether Discs (Solar Burst), or if none are airborne, blinks safely to an airborne Jade Chakram.
+   * Triggers the active ability for airborne weapons owned by {@code player}: Aether Disc Solar
+   * Burst, Tideglass Disc Tidal Vortex, or Jade Chakram Blink.
    */
   public static int triggerForPlayer(final ServerPlayer player) {
     if (!player.isAlive() || player.isSpectator()) {
@@ -66,7 +80,7 @@ public final class ExpandRules {
     final long now = level.getGameTime();
     final AABB box = AABB.ofSize(player.position(), SCAN_DIAMETER, SCAN_DIAMETER, SCAN_DIAMETER);
 
-    // 1. Aether Disc Solar Burst (if any eligible Aether Discs are airborne).
+    // 1. Aether Disc Solar Burst
     final Long previousBurst = LAST_BURST_TICK_BY_PLAYER.get(player.getUUID());
     int expandedCount = 0;
     if (previousBurst == null || canTriggerBurst(previousBurst, now)) {
@@ -83,7 +97,24 @@ public final class ExpandRules {
       }
     }
 
-    // 2. Jade Chakram Blink (teleport safely to the nearest airborne Jade Chakram).
+    // 2. Tideglass Disc Tidal Vortex
+    final Long previousVortex = LAST_VORTEX_TICK_BY_PLAYER.get(player.getUUID());
+    int vortexCount = 0;
+    if (previousVortex == null || canTriggerVortex(previousVortex, now)) {
+      for (final BoomerangEntity disc : level.getEntities(ModEntities.BOOMERANG, box, e -> true)) {
+        if (disc.isOwnedBy(player.getUUID()) && disc.canTidalVortex()) {
+          if (disc.triggerTidalVortex(level, player)) {
+            vortexCount++;
+          }
+        }
+      }
+      if (vortexCount > 0) {
+        LAST_VORTEX_TICK_BY_PLAYER.put(player.getUUID(), now);
+        return vortexCount;
+      }
+    }
+
+    // 3. Jade Chakram Blink
     final Long previousBlink = LAST_BLINK_TICK_BY_PLAYER.get(player.getUUID());
     if (previousBlink != null && !canTriggerBlink(previousBlink, now)) {
       return 0;
@@ -148,6 +179,67 @@ public final class ExpandRules {
         SoundEvents.ENDERMAN_TELEPORT,
         SoundSource.PLAYERS,
         0.9F,
+        1.25F);
+  }
+
+  /**
+   * Pulls nearby mobs inward toward {@code disc} in a swirling aqua vortex, applies brief Slowness,
+   * extinguishes fire, and gates every effect behind vanilla {@code hurtServer} for PvP/claim
+   * safety.
+   */
+  public static void applyTidalVortex(
+      final ServerLevel level,
+      final BoomerangEntity disc,
+      final Player owner,
+      final BoomerangStats stats,
+      final Map<UUID, Integer> lastHitTickByMob) {
+    final Vec3 center = disc.position();
+    final AABB area =
+        AABB.ofSize(center, VORTEX_RADIUS * 2.0, VORTEX_RADIUS * 2.0, VORTEX_RADIUS * 2.0);
+    final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
+    final float popDamage = stats.damage() * VORTEX_DAMAGE_MULTIPLIER * (damagePercent / 100.0F);
+    final DamageSource source = level.damageSources().playerAttack(owner);
+
+    for (final LivingEntity target :
+        level.getEntitiesOfClass(
+            LivingEntity.class, area, mob -> mob != owner && mob.isAlive() && !mob.isSpectator())) {
+      if (target.position().distanceToSqr(center) > VORTEX_RADIUS * VORTEX_RADIUS) {
+        continue;
+      }
+      if (target.hurtServer(level, source, popDamage)) {
+        final Vec3 toCenter = center.subtract(target.position());
+        final double dist = toCenter.length();
+        if (dist > 0.25) {
+          final Vec3 pull = toCenter.scale(VORTEX_PULL_SPEED / dist);
+          target.setDeltaMovement(pull.x, Math.max(0.15, pull.y + 0.12), pull.z);
+          target.syncVelocity = true;
+        }
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, VORTEX_SLOWNESS_TICKS, 1));
+        target.clearFire();
+        lastHitTickByMob.put(target.getUUID(), disc.tickCount);
+      }
+    }
+
+    level.sendParticles(
+        ParticleTypes.SPLASH,
+        center.x,
+        center.y + BLADE_Y_OFFSET,
+        center.z,
+        26,
+        1.3,
+        0.35,
+        1.3,
+        0.15);
+    level.sendParticles(
+        ParticleTypes.GLOW, center.x, center.y + BLADE_Y_OFFSET, center.z, 16, 1.1, 0.3, 1.1, 0.12);
+    level.playSound(
+        null,
+        center.x,
+        center.y,
+        center.z,
+        SoundEvents.TRIDENT_RIPTIDE_1.value(),
+        SoundSource.PLAYERS,
+        0.85F,
         1.25F);
   }
 

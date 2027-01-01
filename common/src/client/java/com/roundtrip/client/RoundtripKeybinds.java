@@ -8,8 +8,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Client keybind and tick handler for boomerang special abilities (Aether Disc Solar Burst and Jade
- * Chakram Blink).
+ * Client keybind and tick handler for boomerang special abilities (Aether Disc Solar Burst,
+ * Tideglass Disc Tidal Vortex, and Jade Chakram Blink).
  */
 public final class RoundtripKeybinds {
   private static final double LOCAL_SCAN_DIAMETER = 128.0;
@@ -34,7 +34,9 @@ public final class RoundtripKeybinds {
         continue;
       }
       if (ability == 1) {
-        SkyFlashEffect.trigger();
+        SkyFlashEffect.triggerGold();
+      } else if (ability == 2) {
+        SkyFlashEffect.triggerAqua();
       } else {
         SkyFlashEffect.triggerJade();
       }
@@ -42,21 +44,30 @@ public final class RoundtripKeybinds {
     }
   }
 
-  /** Returns 1 for Aether Disc Solar Burst, 2 for Jade Chakram Blink, or 0 if none airborne. */
+  /**
+   * Returns 1 for Aether Disc Solar Burst, 2 for Tideglass Disc Tidal Vortex, 3 for Jade Chakram
+   * Blink, or 0 if no eligible weapon is airborne.
+   */
   private static int detectEligibleAirborneAbility(final Minecraft mc) {
     final AABB box =
         AABB.ofSize(
             mc.player.position(), LOCAL_SCAN_DIAMETER, LOCAL_SCAN_DIAMETER, LOCAL_SCAN_DIAMETER);
+    boolean hasTideglass = false;
     boolean hasJade = false;
     for (final BoomerangEntity entity :
         mc.level.getEntities(ModEntities.BOOMERANG, box, e -> true)) {
       if (entity.canSolarBurst()) {
         return 1;
       }
-      if (entity.canJadeBlink()) {
+      if (entity.canTidalVortex()) {
+        hasTideglass = true;
+      } else if (entity.canJadeBlink()) {
         hasJade = true;
       }
     }
-    return hasJade ? 2 : 0;
+    if (hasTideglass) {
+      return 2;
+    }
+    return hasJade ? 3 : 0;
   }
 }

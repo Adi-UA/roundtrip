@@ -26,7 +26,8 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
   private static final int FULL_BRIGHT_LIGHT = 15;
   private static final double MIN_DIRECTION_SPEED_SQR = 1e-4;
   private static final float AFTERIMAGE_MIN_AGE_TICKS = 2.0F;
-  private static final float EXPANDED_SCALE_MULTIPLIER = 2.25F;
+  private static final float EXPANDED_AETHER_SCALE_MULTIPLIER = 2.25F;
+  private static final float EXPANDED_VORTEX_SCALE_MULTIPLIER = 1.55F;
   private static final float EXPANDED_SPIN_MULTIPLIER = 1.60F;
   private static final double[] AFTERIMAGE_OFFSETS = {0.24, 0.48};
   private static final float[] AFTERIMAGE_SCALES = {0.82F, 0.62F};
@@ -88,8 +89,13 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
         state.expanded
             ? profile.spinDegreesPerTick() * EXPANDED_SPIN_MULTIPLIER
             : profile.spinDegreesPerTick();
-    final float scale =
-        state.expanded ? profile.renderScale() * EXPANDED_SCALE_MULTIPLIER : profile.renderScale();
+    final float scaleMultiplier =
+        state.expanded
+            ? (profile.hasAfterimage()
+                ? EXPANDED_AETHER_SCALE_MULTIPLIER
+                : EXPANDED_VORTEX_SCALE_MULTIPLIER)
+            : 1.0F;
+    final float scale = profile.renderScale() * scaleMultiplier;
     final float baseSpin = state.ageInTicks * spinRate;
 
     submitBlade(poseStack, collector, state, 0.0, BLADE_Y_OFFSET, 0.0, baseSpin, scale);

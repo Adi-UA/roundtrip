@@ -48,6 +48,9 @@ public final class BoomerangGameTests {
         id("aether_disc_solar_burst_expands_and_returns"),
         BoomerangGameTests::aetherDiscSolarBurstExpandsAndReturns);
     map.put(
+        id("tideglass_disc_tidal_vortex_pulls_mobs_and_returns"),
+        BoomerangGameTests::tideglassDiscTidalVortexPullsMobsAndReturns);
+    map.put(
         id("jade_chakram_blink_teleports_player_safely"),
         BoomerangGameTests::jadeChakramBlinkTeleportsPlayerSafely);
     map.put(
@@ -131,6 +134,36 @@ public final class BoomerangGameTests {
             helper.assertTrue(
                 player.getInventory().getItem(0).is(ModItems.LIGHT_DISC),
                 "expanded Aether Disc returned cleanly to slot 0"));
+  }
+
+  private static void tideglassDiscTidalVortexPullsMobsAndReturns(final GameTestHelper helper) {
+    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
+    player.setPos(start.x, start.y, start.z);
+    player.setYRot(0.0F);
+    player.setXRot(0.0F);
+    player.getInventory().setSelectedSlot(0);
+    player.getInventory().setItem(0, new ItemStack(ModItems.PRISMARINE_DISC, 1));
+
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 5));
+    final float initialHealth = target.getHealth();
+
+    ModItems.PRISMARINE_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+    final List<BoomerangEntity> spawned = nearbyBoomerangs(helper, start);
+    helper.assertValueEqual(spawned.size(), 1, "one Tideglass Disc launched");
+
+    final BoomerangEntity disc = spawned.getFirst();
+    helper.assertTrue(disc.triggerTidalVortex(helper.getLevel(), player), "Tidal Vortex triggered");
+    helper.assertTrue(disc.isExpanded(), "Tideglass Disc marked expanded during vortex");
+    helper.assertTrue(!disc.canTidalVortex(), "Tidal Vortex cannot trigger twice in one throw");
+    helper.assertTrue(target.getHealth() < initialHealth, "mob took vortex splash damage");
+    helper.assertTrue(target.hasEffect(MobEffects.SLOWNESS), "mob slowed by Tidal Vortex");
+
+    helper.succeedWhen(
+        () ->
+            helper.assertTrue(
+                player.getInventory().getItem(0).is(ModItems.PRISMARINE_DISC),
+                "Tideglass Disc returned cleanly to slot 0"));
   }
 
   private static void jadeChakramBlinkTeleportsPlayerSafely(final GameTestHelper helper) {
