@@ -11,10 +11,10 @@ Done means: A playable multi-loader Minecraft mod (Fabric, NeoForge, Forge) with
 - Target MC version and loaders: Start on **Minecraft 26.3** using a MultiLoader layout (`common/`, `fabric/`, `neoforge/`, `forge/`), keeping pure gameplay logic isolated from MC APIs so porting to 26.2, 26.1, or older versions later stays clean.
 - Readability bar: Keep files cohesive and calm to scan — one clear job per class, no god-classes, and no superfluous micro-files that read better together.
 - Core flight feel: Zero-gravity straight outbound flight; immediate return on mob hit (or after `pierceCount`), with return hits allowed on other mobs; standard boomerangs return on block hit while bouncing discs/chakrams ricochet up to `maxBounces`; return flight noclips through blocks and snaps back to the original slot; death drops the item while logout/teleport/dimension change returns it safely; no item pickup by default (save for a possible enchantment later).
+- V1 weapon roster & progression (7 weapons + lore guidebook): Wooden Boomerang, Enchanted Boomerang, Ice Boomerang, Flamarang, Thorn Chakram (single, bouncing + poison), a mid-game stackable disc (stack of 3, e.g., Prismarine/Amethyst Disc), and Light Disc (late-game, stack of 5). Single boomerangs have normal vanilla durability; stackable discs have no durability so they stack cleanly. Includes an in-game guidebook explaining this in a lore-friendly way.
 
 ## Open now
 
-- [ ] V1 weapon roster & progression: which boomerangs and stackable discs ship in v1, and how players obtain them (crafting vs. loot vs. upgrades).
 - [ ] Enchantment & combat integration: do boomerangs use vanilla enchantments (Sharpness, Fire Aspect, Loyalty/Pierce, Unbreaking) or custom enchantments, or both?
 - [ ] Asset packs: select CC0 / CC-BY sprite and sound packs from itch.io / OpenGameArt for the v1 roster.
 
@@ -26,7 +26,7 @@ Done means: A playable multi-loader Minecraft mod (Fabric, NeoForge, Forge) with
 
 ## Not clear yet
 
-- How Light Disc stacking interacts with Minecraft's durability and offhand/hotbar slots when multiple discs are in the air at once.
+- Exact crafting/loot recipes and name for the mid-game 3-stack disc (can pair cleanly with the chosen CC0/CC-BY sprite pack).
 
 ## Left out
 
