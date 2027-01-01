@@ -44,16 +44,13 @@ final class AssetConsistencyTest {
 
     for (final String weapon : WEAPONS) {
       assertTrue(
-          Files.exists(ASSETS.resolve("items/" + weapon + ".json")),
-          "Missing item definition for " + weapon);
-      assertTrue(
           Files.exists(ASSETS.resolve("models/item/" + weapon + ".json")),
           "Missing item model for " + weapon);
       final Path texture = ASSETS.resolve("textures/item/" + weapon + ".png");
       assertTrue(Files.exists(texture), "Missing texture PNG for " + weapon);
       assertTransparentSprite(texture, weapon);
       assertTrue(
-          Files.exists(DATA.resolve("recipe/" + weapon + ".json")),
+          Files.exists(DATA.resolve("recipes/" + weapon + ".json")),
           "Missing recipe JSON for " + weapon);
       assertTrue(lang.has("item.roundtrip." + weapon), "Missing en_us translation for " + weapon);
       assertTrue(
@@ -91,22 +88,15 @@ final class AssetConsistencyTest {
           lang.has("book.roundtrip.guide.page." + page),
           "Missing guidebook page " + page + " in en_us.json");
     }
-    assertTrue(Files.exists(DATA.resolve("enchantment/windthrow.json")));
-    assertTrue(Files.exists(DATA.resolve("enchantment/ricochet.json")));
     assertTrue(lang.has("enchantment.roundtrip.windthrow"));
     assertTrue(lang.has("enchantment.roundtrip.ricochet"));
   }
 
   @Test
-  void allThreeLoadersDeclareRoundtripModIdAndMitLicense() throws IOException {
+  void bothLoadersDeclareRoundtripModIdAndMitLicense() throws IOException {
     final JsonObject fabricMod = readJson(Path.of("fabric/src/main/resources/fabric.mod.json"));
     assertEquals(Roundtrip.MOD_ID, fabricMod.get("id").getAsString());
     assertEquals("MIT", fabricMod.get("license").getAsString());
-
-    final String neoforgeToml =
-        Files.readString(Path.of("neoforge/src/main/resources/META-INF/neoforge.mods.toml"));
-    assertTrue(neoforgeToml.contains("modId = \"roundtrip\""));
-    assertTrue(neoforgeToml.contains("license = \"MIT\""));
 
     final String forgeToml =
         Files.readString(Path.of("forge/src/main/resources/META-INF/mods.toml"));

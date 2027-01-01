@@ -4,6 +4,7 @@ import com.roundtrip.Roundtrip;
 import com.roundtrip.boomerang.BoomerangEntity;
 import com.roundtrip.boomerang.BoomerangItem;
 import com.roundtrip.guide.GuideBook;
+import com.roundtrip.registry.ModEnchantments;
 import com.roundtrip.registry.ModEntities;
 import com.roundtrip.registry.ModGameRules;
 import com.roundtrip.registry.ModItems;
@@ -12,18 +13,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameType;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.WrittenBookItem;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -37,8 +40,8 @@ public final class BoomerangGameTests {
 
   private BoomerangGameTests() {}
 
-  public static Map<Identifier, Consumer<GameTestHelper>> tests() {
-    final Map<Identifier, Consumer<GameTestHelper>> map = new LinkedHashMap<>();
+  public static Map<ResourceLocation, Consumer<GameTestHelper>> tests() {
+    final Map<ResourceLocation, Consumer<GameTestHelper>> map = new LinkedHashMap<>();
     map.put(id("items_and_guide_book_registered"), BoomerangGameTests::itemsAndGuideBookRegistered);
     map.put(id("all_recipes_loaded_on_server"), BoomerangGameTests::allRecipesLoadedOnServer);
     map.put(
@@ -59,6 +62,13 @@ public final class BoomerangGameTests {
     map.put(
         id("gamerules_have_expected_defaults"), BoomerangGameTests::gamerulesHaveExpectedDefaults);
     map.put(
+        id("enchantments_fit_only_durable_boomerangs"),
+        BoomerangGameTests::enchantmentsFitOnlyDurableBoomerangs);
+    map.put(
+        id("durable_boomerang_has_no_sword_bonus"),
+        BoomerangGameTests::durableBoomerangHasNoSwordBonus);
+    map.put(id("gamerules_stay_within_bounds"), BoomerangGameTests::gamerulesStayWithinBounds);
+    map.put(
         id("wooden_boomerang_throws_and_returns"),
         BoomerangGameTests::woodenBoomerangThrowsAndReturns);
     map.put(id("light_disc_stack_juggles_and_merges"), BoomerangGameTests::lightDiscStackJuggles);
@@ -71,23 +81,26 @@ public final class BoomerangGameTests {
     return map;
   }
 
-  private static Identifier id(final String name) {
-    return Identifier.fromNamespaceAndPath(NAMESPACE, name);
+  private static ResourceLocation id(final String name) {
+    return new ResourceLocation(NAMESPACE, name);
   }
 
   private static void itemsAndGuideBookRegistered(final GameTestHelper helper) {
-    helper.assertValueEqual(
-        new ItemStack(ModItems.WOODEN_BOOMERANG).getMaxStackSize(), 1, "wood stack");
-    helper.assertValueEqual(
-        new ItemStack(ModItems.PRISMARINE_DISC).getMaxStackSize(), 3, "prismarine stack");
-    helper.assertValueEqual(
-        new ItemStack(ModItems.LIGHT_DISC).getMaxStackSize(), 5, "light disc stack");
+    assertValueEqual(
+        helper, new ItemStack(ModItems.WOODEN_BOOMERANG).getMaxStackSize(), 1, "wood stack");
+    assertValueEqual(
+        helper, new ItemStack(ModItems.PRISMARINE_DISC).getMaxStackSize(), 3, "prismarine stack");
+    assertValueEqual(
+        helper, new ItemStack(ModItems.LIGHT_DISC).getMaxStackSize(), 5, "light disc stack");
     final ItemStack guide = GuideBook.create();
-    final var content = guide.get(DataComponents.WRITTEN_BOOK_CONTENT);
-    helper.assertTrue(content != null, "guide book has written content");
-    helper.assertValueEqual(content.pages().size(), GuideBook.PAGE_COUNT, "guide page count");
-    helper.assertTrue(!content.title().raw().isBlank(), "guide book has title");
-    helper.assertTrue(!content.author().isBlank(), "guide book has author");
+    helper.assertTrue(
+        WrittenBookItem.makeSureTagIsValid(guide.getTag()), "guide book has written content");
+    assertValueEqual(
+        helper, WrittenBookItem.getPageCount(guide), GuideBook.PAGE_COUNT, "guide page count");
+    helper.assertTrue(
+        !guide.getTag().getString(WrittenBookItem.TAG_TITLE).isBlank(), "guide book has title");
+    helper.assertTrue(
+        !guide.getTag().getString(WrittenBookItem.TAG_AUTHOR).isBlank(), "guide book has author");
     helper.succeed();
   }
 
@@ -101,32 +114,32 @@ public final class BoomerangGameTests {
             "thorn_chakram",
             "prismarine_disc",
             "light_disc");
-    final var recipes = helper.getLevel().recipeAccess();
+    final var recipes = helper.getLevel().getRecipeManager();
     for (final String weaponId : weaponIds) {
-      final var key = ResourceKey.create(Registries.RECIPE, Roundtrip.id(weaponId));
       helper.assertTrue(
-          recipes.byKey(key).isPresent(), "Recipe failed to load on server: " + weaponId);
+          recipes.byKey(Roundtrip.id(weaponId)).isPresent(),
+          "Recipe failed to load on server: " + weaponId);
     }
     helper.succeed();
   }
 
   private static void aetherDiscSolarBurstExpandsAndReturns(final GameTestHelper helper) {
-    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Player player = helper.makeMockSurvivalPlayer();
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 1));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 5));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 5));
     final float initialHealth = target.getHealth();
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
     final List<BoomerangEntity> spawned = nearbyBoomerangs(helper, start);
-    helper.assertValueEqual(spawned.size(), 1, "one Aether Disc launched");
+    assertValueEqual(helper, spawned.size(), 1, "one Aether Disc launched");
 
-    final BoomerangEntity disc = spawned.getFirst();
+    final BoomerangEntity disc = spawned.get(0);
     helper.assertTrue(disc.triggerSolarBurst(helper.getLevel(), player), "Solar Burst triggered");
     helper.assertTrue(disc.isExpanded(), "disc marked expanded");
     helper.assertTrue(!disc.canSolarBurst(), "disc cannot trigger Solar Burst twice in one throw");
@@ -143,22 +156,22 @@ public final class BoomerangGameTests {
   }
 
   private static void tideglassDiscTidalVortexPullsMobsAndReturns(final GameTestHelper helper) {
-    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Player player = helper.makeMockSurvivalPlayer();
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.PRISMARINE_DISC, 1));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 5));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 5));
     final float initialHealth = target.getHealth();
 
     ModItems.PRISMARINE_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
     final List<BoomerangEntity> spawned = nearbyBoomerangs(helper, start);
-    helper.assertValueEqual(spawned.size(), 1, "one Tideglass Disc launched");
+    assertValueEqual(helper, spawned.size(), 1, "one Tideglass Disc launched");
 
-    final BoomerangEntity disc = spawned.getFirst();
+    final BoomerangEntity disc = spawned.get(0);
     helper.assertTrue(disc.triggerTidalVortex(helper.getLevel(), player), "Tidal Vortex triggered");
     helper.assertTrue(disc.isExpanded(), "Tideglass Disc marked expanded during vortex");
     helper.assertTrue(!disc.canTidalVortex(), "Tidal Vortex cannot trigger twice in one throw");
@@ -173,18 +186,18 @@ public final class BoomerangGameTests {
   }
 
   private static void jadeChakramBlinkTeleportsPlayerSafely(final GameTestHelper helper) {
-    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Player player = helper.makeMockSurvivalPlayer();
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(1);
+    player.getInventory().selected = 1;
     player.getInventory().setItem(1, new ItemStack(ModItems.THORN_CHAKRAM));
 
     ModItems.THORN_CHAKRAM.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
     final List<BoomerangEntity> spawned = nearbyBoomerangs(helper, start);
-    helper.assertValueEqual(spawned.size(), 1, "one Jade Chakram launched");
-    final BoomerangEntity chakram = spawned.getFirst();
+    assertValueEqual(helper, spawned.size(), 1, "one Jade Chakram launched");
+    final BoomerangEntity chakram = spawned.get(0);
 
     helper.runAfterDelay(
         3,
@@ -226,26 +239,83 @@ public final class BoomerangGameTests {
   }
 
   private static void gamerulesHaveExpectedDefaults(final GameTestHelper helper) {
-    final var rules = helper.getLevel().getGameRules();
-    helper.assertValueEqual(rules.get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT), 100, "damage %");
-    helper.assertValueEqual(rules.get(ModGameRules.RANGE_MULTIPLIER_PERCENT), 100, "range %");
-    helper.assertValueEqual(rules.get(ModGameRules.MAX_BOUNCE_CAP), 8, "bounce cap");
+    final ServerLevel level = helper.getLevel();
+    assertValueEqual(helper, ModGameRules.DAMAGE_MULTIPLIER_PERCENT.get(level), 100, "damage %");
+    assertValueEqual(helper, ModGameRules.RANGE_MULTIPLIER_PERCENT.get(level), 100, "range %");
+    assertValueEqual(helper, ModGameRules.MAX_BOUNCE_CAP.get(level), 8, "bounce cap");
+    helper.succeed();
+  }
+
+  private static void gamerulesStayWithinBounds(final GameTestHelper helper) {
+    final ServerLevel level = helper.getLevel();
+    final var damageRule =
+        level.getGameRules().getRule(ModGameRules.DAMAGE_MULTIPLIER_PERCENT.key());
+
+    damageRule.set(0, level.getServer());
+    final int lowest = damageRule.get();
+    damageRule.set(9999, level.getServer());
+    final int highest = damageRule.get();
+    damageRule.set(100, level.getServer());
+
+    assertValueEqual(helper, lowest, 10, "damage % below the minimum");
+    assertValueEqual(helper, highest, 500, "damage % above the maximum");
+    helper.succeed();
+  }
+
+  private static void enchantmentsFitOnlyDurableBoomerangs(final GameTestHelper helper) {
+    final ItemStack boomerang = new ItemStack(ModItems.WOODEN_BOOMERANG);
+    final ItemStack disc = new ItemStack(ModItems.LIGHT_DISC);
+    final List<Enchantment> accepted =
+        List.of(
+            Enchantments.SHARPNESS,
+            Enchantments.SMITE,
+            Enchantments.KNOCKBACK,
+            Enchantments.FIRE_ASPECT,
+            Enchantments.MOB_LOOTING,
+            Enchantments.UNBREAKING,
+            Enchantments.MENDING,
+            ModEnchantments.WINDTHROW,
+            ModEnchantments.RICOCHET);
+    for (final Enchantment enchantment : accepted) {
+      final String name = enchantment.getDescriptionId();
+      helper.assertTrue(enchantment.canEnchant(boomerang), "boomerang should accept " + name);
+      helper.assertTrue(!enchantment.canEnchant(disc), "disc should refuse " + name);
+    }
+    helper.assertTrue(boomerang.isEnchantable(), "boomerang works at the enchanting table");
+    helper.assertTrue(!disc.isEnchantable(), "disc is refused by the enchanting table");
+    final ItemStack sword = new ItemStack(Items.IRON_SWORD);
+    helper.assertTrue(!ModEnchantments.WINDTHROW.canEnchant(sword), "sword refuses Windthrow");
+    helper.assertTrue(!ModEnchantments.RICOCHET.canEnchant(sword), "sword refuses Ricochet");
+    helper.succeed();
+  }
+
+  private static void durableBoomerangHasNoSwordBonus(final GameTestHelper helper) {
+    final ItemStack boomerang = new ItemStack(ModItems.WOODEN_BOOMERANG);
+    helper.assertTrue(
+        boomerang.getAttributeModifiers(EquipmentSlot.MAINHAND).isEmpty(),
+        "boomerang adds no melee attributes");
+    assertValueEqual(
+        helper,
+        boomerang.getDestroySpeed(Blocks.COBWEB.defaultBlockState()),
+        1.0F,
+        "cobweb mining speed");
+    assertValueEqual(helper, boomerang.getMaxDamage(), 180, "wooden boomerang durability");
     helper.succeed();
   }
 
   private static void woodenBoomerangThrowsAndReturns(final GameTestHelper helper) {
-    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Player player = helper.makeMockSurvivalPlayer();
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 4.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(2);
+    player.getInventory().selected = 2;
     player.getInventory().setItem(2, new ItemStack(ModItems.WOODEN_BOOMERANG));
 
     ModItems.WOODEN_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
     helper.assertTrue(player.getInventory().getItem(2).isEmpty(), "slot 2 emptied on throw");
     helper.assertTrue(
-        player.getCooldowns().isOnCooldown(new ItemStack(ModItems.WOODEN_BOOMERANG)),
+        player.getCooldowns().isOnCooldown(ModItems.WOODEN_BOOMERANG),
         "throw cooldown must apply even when throwing a 1-count boomerang");
     helper.assertTrue(!nearbyBoomerangs(helper, start).isEmpty(), "boomerang entity spawned");
 
@@ -257,22 +327,24 @@ public final class BoomerangGameTests {
   }
 
   private static void lightDiscStackJuggles(final GameTestHelper helper) {
-    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Player player = helper.makeMockSurvivalPlayer();
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 4.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 5));
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-    helper.assertValueEqual(player.getInventory().getItem(0).getCount(), 3, "3 discs left in hand");
-    helper.assertValueEqual(nearbyBoomerangs(helper, start).size(), 2, "2 discs airborne at once");
+    assertValueEqual(
+        helper, player.getInventory().getItem(0).getCount(), 3, "3 discs left in hand");
+    assertValueEqual(helper, nearbyBoomerangs(helper, start).size(), 2, "2 discs airborne at once");
 
     helper.succeedWhen(
         () ->
-            helper.assertValueEqual(
+            assertValueEqual(
+                helper,
                 player.getInventory().getItem(0).getCount(),
                 5,
                 "all 5 discs merged back into slot 0"));
@@ -286,12 +358,12 @@ public final class BoomerangGameTests {
       }
     }
 
-    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Player player = helper.makeMockSurvivalPlayer();
     final Vec3 start = helper.absoluteVec(new Vec3(3.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(-30.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(1);
+    player.getInventory().selected = 1;
     player.getInventory().setItem(1, new ItemStack(ModItems.LIGHT_DISC, 1));
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -315,13 +387,13 @@ public final class BoomerangGameTests {
       }
     }
 
-    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Player player = helper.makeMockSurvivalPlayer();
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     final double floorTopY = helper.absoluteVec(new Vec3(0.0, 2.0, 0.0)).y;
     player.setPos(start.x, start.y, start.z);
     player.setYRot(-20.0F);
     player.setXRot(35.0F); // Aim sharply down into the wall-floor corner.
-    player.getInventory().setSelectedSlot(1);
+    player.getInventory().selected = 1;
     player.getInventory().setItem(1, new ItemStack(ModItems.LIGHT_DISC, 1));
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -340,15 +412,15 @@ public final class BoomerangGameTests {
   }
 
   private static void iceBoomerangChillsMob(final GameTestHelper helper) {
-    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Player player = helper.makeMockSurvivalPlayer();
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F); // faces +Z
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.ICE_BOOMERANG));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 6));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 6));
     final float initialHealth = target.getHealth();
 
     ModItems.ICE_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -358,17 +430,17 @@ public final class BoomerangGameTests {
           helper.assertTrue(
               target.getHealth() < initialHealth, "pig took damage from Ice Boomerang");
           helper.assertTrue(
-              target.hasEffect(MobEffects.SLOWNESS), "pig received frost slowness effect");
+              target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "pig received frost slowness effect");
         });
   }
 
   private static void dualWieldThrowsAndSpecialPriority(final GameTestHelper helper) {
-    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Player player = helper.makeMockSurvivalPlayer();
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 1));
     player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.THORN_CHAKRAM, 1));
 
@@ -415,6 +487,12 @@ public final class BoomerangGameTests {
               player.getOffhandItem().is(ModItems.THORN_CHAKRAM),
               "offhand Jade Chakram stayed in offhand slot");
         });
+  }
+
+  private static <T> void assertValueEqual(
+      final GameTestHelper helper, final T actual, final T expected, final String name) {
+    helper.assertTrue(
+        expected.equals(actual), "Expected " + name + " to be " + expected + ", was " + actual);
   }
 
   private static List<BoomerangEntity> nearbyBoomerangs(
