@@ -158,8 +158,8 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
     // Slight aerodynamic pitch bank into climb/dive gives throws physical weight in flight.
     final float pitchBank =
         state.hasTrailDirection ? (float) Math.clamp(state.dirY * 18.0, -16.0, 16.0) : 0.0F;
-    poseStack.rotateDegrees(Axis.XP, FLIGHT_TILT_DEGREES - pitchBank);
-    poseStack.rotateDegrees(Axis.ZP, spinDegrees);
+    poseStack.mulPose(Axis.XP.rotationDegrees(FLIGHT_TILT_DEGREES - pitchBank));
+    poseStack.mulPose(Axis.ZP.rotationDegrees(spinDegrees));
     poseStack.scale(scale, scale, scale);
     state.item.submit(
         poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
@@ -167,8 +167,8 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
   }
 
   @Override
-  protected AABB getBoundingBoxForCulling(final BoomerangEntity entity, final float partialTicks) {
-    final AABB base = super.getBoundingBoxForCulling(entity, partialTicks).inflate(1.5);
+  protected AABB getBoundingBoxForCulling(final BoomerangEntity entity) {
+    final AABB base = super.getBoundingBoxForCulling(entity).inflate(1.5);
     if (!entity.isExpanded()) {
       return base;
     }
@@ -176,7 +176,7 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
     final AABB burstBox =
         origin != null
             ? AABB.ofSize(origin, 56.0, 48.0, 56.0)
-            : super.getBoundingBoxForCulling(entity, partialTicks).inflate(28.0);
+            : super.getBoundingBoxForCulling(entity).inflate(28.0);
     return base.minmax(burstBox);
   }
 
