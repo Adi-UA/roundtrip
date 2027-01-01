@@ -60,7 +60,8 @@ public class BoomerangEntity extends Entity {
   private static final double SAFETY_TETHER_BLOCKS = 64.0;
   private static final double WINDTHROW_RANGE_PER_LEVEL = 0.20;
   private static final double WINDTHROW_SPEED_PER_LEVEL = 0.12;
-  private static final double ENTITY_HIT_INFLATE = 0.35;
+  private static final double BLADE_HIT_RADIUS = 0.35;
+  private static final double BLADE_VERTICAL_HIT_TOLERANCE = 0.45;
   private static final double MIN_OUTBOUND_SPEED_SQR = 1e-9;
   private static final double WALL_PUSH_OFF = 0.14;
   private static final double BLADE_Y_OFFSET = 0.15;
@@ -69,7 +70,8 @@ public class BoomerangEntity extends Entity {
   private static final int MAX_RICOCHET_LEVEL = 16;
   private static final int MAX_BOUNCE_SUBSTEPS = 3;
   private static final int CATCH_GLIDE_TICKS = 2;
-  private static final int INTERPOLATION_STEPS = 2;
+  private static final int OFFLINE_OWNER_CHECK_INTERVAL = 20;
+  private static final int INTERPOLATION_STEPS = 1;
   private static final int MAX_BURST_VFX_TICKS = 28;
   private static final double EXPANDED_RENDER_DISTANCE_SQR = 128.0 * 128.0;
 
@@ -88,6 +90,8 @@ public class BoomerangEntity extends Entity {
   private boolean returnItem = true;
   private int catchGlideTicksRemaining = -1;
   private int burstHoldTicksRemaining = 0;
+  private int offlineLookupCooldown = 0;
+  private boolean clippedThroughSolidBlock = false;
   @Nullable private Vec3 clientBurstOrigin;
   @Nullable private State flightState;
   @Nullable private BoomerangStats effectiveStats;
@@ -171,6 +175,7 @@ public class BoomerangEntity extends Entity {
   public boolean canJadeBlink() {
     return !isRemoved()
         && catchGlideTicksRemaining < 0
+        && !clippedThroughSolidBlock
         && renderedItem().is(ModItems.THORN_CHAKRAM);
   }
 
@@ -213,6 +218,7 @@ public class BoomerangEntity extends Entity {
       return false;
     }
     final Vec3 origin = owner.position();
+    owner.stopRiding();
     owner.resetFallDistance();
     owner.teleportTo(safeDest.x, safeDest.y, safeDest.z);
     ExpandRules.applyJadeBlink(level, owner, effectiveStats, origin, safeDest);
@@ -259,8 +265,8 @@ public class BoomerangEntity extends Entity {
   }
 
   /**
-   * Glides to each server position over two ticks; the vanilla default snaps, which makes fast
-   * flight look jittery.
+   * Glides to each server position over one tick, pairing with updateInterval(1) so flight stays
+   * smooth without lagging behind server hit registration.
    */
   @Override
   public void lerpTo(
@@ -270,6 +276,11 @@ public class BoomerangEntity extends Entity {
       final float yRot,
       final float xRot,
       final int steps) {
+    if (steps <= 0) {
+      setPos(x, y, z);
+      lerpStepsRemaining = 0;
+      return;
+    }
     lerpTarget = new Vec3(x, y, z);
     lerpStepsRemaining = INTERPOLATION_STEPS;
   }
@@ -405,6 +416,20 @@ public class BoomerangEntity extends Entity {
           FlightRules.step(
               flightState, toPure(handTarget), toPure(owner.getDeltaMovement()), effectiveStats);
       final Vec3 nextPos = toMc(flightState.position());
+      if (!clippedThroughSolidBlock
+          && renderedItem().is(ModItems.THORN_CHAKRAM)
+          && serverLevel
+                  .clip(
+                      new ClipContext(
+                          prevPos,
+                          nextPos,
+                          ClipContext.Block.COLLIDER,
+                          ClipContext.Fluid.NONE,
+                          this))
+                  .getType()
+              == HitResult.Type.BLOCK) {
+        clippedThroughSolidBlock = true;
+      }
       handleMobCollisions(serverLevel, owner, prevPos, nextPos);
       setPos(nextPos.x, nextPos.y, nextPos.z);
       setDeltaMovement(toMc(flightState.velocity()));
@@ -435,6 +460,9 @@ public class BoomerangEntity extends Entity {
             ? tag.getInt("PreferredSlot")
             : CatchRules.NO_PREFERRED_SLOT;
     this.returnItem = readBooleanOrTrue(tag, "ReturnItem");
+    this.clippedThroughSolidBlock =
+        tag.contains("ClippedThroughBlock", Tag.TAG_ANY_NUMERIC)
+            && tag.getBoolean("ClippedThroughBlock");
 
     final boolean savedReturning = readBooleanOrTrue(tag, "Returning");
     final Vec3 safeMotion = clampMotion(getDeltaMovement());
@@ -463,6 +491,7 @@ public class BoomerangEntity extends Entity {
     }
     tag.putInt("PreferredSlot", preferredSlot);
     tag.putBoolean("ReturnItem", returnItem);
+    tag.putBoolean("ClippedThroughBlock", clippedThroughSolidBlock);
     if (flightState != null) {
       tag.putBoolean("Returning", flightState.phase() == Phase.RETURNING);
       tag.putDouble("Distance", flightState.distanceTraveled());
@@ -494,7 +523,12 @@ public class BoomerangEntity extends Entity {
   @Nullable
   private LivingEntity resolveOwner(final ServerLevel level) {
     if (cachedOwner != null && !cachedOwner.isRemoved()) {
+      offlineLookupCooldown = 0;
       return cachedOwner;
+    }
+    if (offlineLookupCooldown > 0) {
+      offlineLookupCooldown--;
+      return null;
     }
     final Player inLevel = level.getPlayerByUUID(ownerId);
     if (inLevel != null) {
@@ -508,6 +542,9 @@ public class BoomerangEntity extends Entity {
     }
     final Player onServer = level.getServer().getPlayerList().getPlayer(ownerId);
     cachedOwner = onServer;
+    if (onServer == null) {
+      offlineLookupCooldown = OFFLINE_OWNER_CHECK_INTERVAL;
+    }
     return onServer;
   }
 
@@ -686,13 +723,25 @@ public class BoomerangEntity extends Entity {
 
   private void handleMobCollisions(
       final ServerLevel level, final LivingEntity owner, final Vec3 from, final Vec3 to) {
-    final AABB swept =
-        getBoundingBox().expandTowards(to.subtract(from)).inflate(ENTITY_HIT_INFLATE);
+    final Vec3 fromCenter = from.add(0.0, BLADE_Y_OFFSET, 0.0);
+    final Vec3 toCenter = to.add(0.0, BLADE_Y_OFFSET, 0.0);
+    final AABB broadPhase =
+        new AABB(fromCenter, toCenter)
+            .inflate(
+                BLADE_HIT_RADIUS + 0.5, BLADE_VERTICAL_HIT_TOLERANCE + 0.5, BLADE_HIT_RADIUS + 0.5);
     final List<LivingEntity> candidates =
         level.getEntitiesOfClass(
-            LivingEntity.class, swept, mob -> mob != owner && mob.isAlive() && !mob.isSpectator());
+            LivingEntity.class,
+            broadPhase,
+            mob -> mob != owner && mob.isAlive() && !mob.isSpectator());
 
     for (final LivingEntity mob : candidates) {
+      final AABB expandedMob =
+          mob.getBoundingBox()
+              .inflate(BLADE_HIT_RADIUS, BLADE_VERTICAL_HIT_TOLERANCE, BLADE_HIT_RADIUS);
+      if (!expandedMob.contains(fromCenter) && expandedMob.clip(fromCenter, toCenter).isEmpty()) {
+        continue;
+      }
       if (!ImpactRules.canHitMob(lastHitTickByMob, mob.getUUID(), tickCount)) {
         continue;
       }

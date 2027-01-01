@@ -5,9 +5,12 @@ import com.roundtrip.boomerang.BoomerangStats;
 import com.roundtrip.registry.ModEntities;
 import com.roundtrip.registry.ModGameRules;
 import com.roundtrip.registry.ModSounds;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +21,9 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,19 +50,27 @@ public final class ExpandRules {
   public static final float BLINK_DAMAGE_MULTIPLIER = 1.80F;
   public static final int BLINK_POISON_TICKS = 60;
 
+  public static final long REQUEST_THROTTLE_TICKS = 4L;
   public static final long BURST_COOLDOWN_TICKS = 20L;
   public static final long VORTEX_COOLDOWN_TICKS = 25L;
   public static final long BLINK_COOLDOWN_TICKS = 30L;
 
+  private static final int MAX_TRACKED_PLAYERS = 256;
   private static final double SCAN_DIAMETER = 128.0;
   private static final double BLADE_Y_OFFSET = 0.15;
   private static final double[] BLINK_Y_OFFSETS = {0.0, 0.5, -0.5, 1.0};
 
+  private static final Map<UUID, Long> LAST_REQUEST_TICK_BY_PLAYER = new ConcurrentHashMap<>();
   private static final Map<UUID, Long> LAST_BURST_TICK_BY_PLAYER = new ConcurrentHashMap<>();
   private static final Map<UUID, Long> LAST_VORTEX_TICK_BY_PLAYER = new ConcurrentHashMap<>();
   private static final Map<UUID, Long> LAST_BLINK_TICK_BY_PLAYER = new ConcurrentHashMap<>();
 
   private ExpandRules() {}
+
+  /** Unconditional per-player packet throttle checked before scanning the world. */
+  public static boolean canAcceptRequest(final long lastRequestTick, final long currentTick) {
+    return canTriggerWithCooldown(lastRequestTick, currentTick, REQUEST_THROTTLE_TICKS);
+  }
 
   /** Pure cooldown guard preventing rapid packet spam. */
   public static boolean canTriggerBurst(final long lastBurstTick, final long currentTick) {
@@ -84,56 +97,84 @@ public final class ExpandRules {
    * Burst, Tideglass Disc Tidal Vortex, or Jade Chakram Blink.
    */
   public static int triggerForPlayer(final ServerPlayer player) {
-    if (!player.isAlive() || player.isSpectator()) {
+    return triggerForOwner((ServerLevel) player.level(), player);
+  }
+
+  /**
+   * Shared server-side dispatcher enforcing unconditional packet throttling, a single AABB scan,
+   * and deterministic Aether > Tideglass > Jade priority.
+   */
+  public static int triggerForOwner(final ServerLevel level, final LivingEntity owner) {
+    if (!owner.isAlive() || owner.isSpectator()) {
       return 0;
     }
-    final ServerLevel level = (ServerLevel) player.level();
     final long now = level.getGameTime();
-    final AABB box = AABB.ofSize(player.position(), SCAN_DIAMETER, SCAN_DIAMETER, SCAN_DIAMETER);
+    final UUID ownerId = owner.getUUID();
+    final Long previousRequest = LAST_REQUEST_TICK_BY_PLAYER.get(ownerId);
+    if (previousRequest != null && !canAcceptRequest(previousRequest, now)) {
+      return 0;
+    }
+    LAST_REQUEST_TICK_BY_PLAYER.put(ownerId, now);
+    pruneIfOversized(LAST_REQUEST_TICK_BY_PLAYER, now, REQUEST_THROTTLE_TICKS);
+
+    final AABB box = AABB.ofSize(owner.position(), SCAN_DIAMETER, SCAN_DIAMETER, SCAN_DIAMETER);
+    final List<BoomerangEntity> aetherDiscs = new ArrayList<>();
+    final List<BoomerangEntity> tideglassDiscs = new ArrayList<>();
+    BoomerangEntity firstJade = null;
+    for (final BoomerangEntity entity :
+        level.getEntities(ModEntities.BOOMERANG, box, e -> e.isOwnedBy(ownerId))) {
+      if (entity.canSolarBurst()) {
+        aetherDiscs.add(entity);
+      } else if (entity.canTidalVortex()) {
+        tideglassDiscs.add(entity);
+      } else if (firstJade == null && entity.canJadeBlink()) {
+        firstJade = entity;
+      }
+    }
 
     // 1. Aether Disc Solar Burst
-    final Long previousBurst = LAST_BURST_TICK_BY_PLAYER.get(player.getUUID());
-    int expandedCount = 0;
-    if (previousBurst == null || canTriggerBurst(previousBurst, now)) {
-      for (final BoomerangEntity disc : level.getEntities(ModEntities.BOOMERANG, box, e -> true)) {
-        if (disc.isOwnedBy(player.getUUID()) && disc.canSolarBurst()) {
-          if (disc.triggerSolarBurst(level, player)) {
+    if (!aetherDiscs.isEmpty()) {
+      final Long previousBurst = LAST_BURST_TICK_BY_PLAYER.get(ownerId);
+      if (previousBurst == null || canTriggerBurst(previousBurst, now)) {
+        int expandedCount = 0;
+        for (final BoomerangEntity disc : aetherDiscs) {
+          if (disc.triggerSolarBurst(level, owner)) {
             expandedCount++;
           }
         }
-      }
-      if (expandedCount > 0) {
-        LAST_BURST_TICK_BY_PLAYER.put(player.getUUID(), now);
-        return expandedCount;
+        if (expandedCount > 0) {
+          LAST_BURST_TICK_BY_PLAYER.put(ownerId, now);
+          pruneIfOversized(LAST_BURST_TICK_BY_PLAYER, now, BURST_COOLDOWN_TICKS);
+          return expandedCount;
+        }
       }
     }
 
     // 2. Tideglass Disc Tidal Vortex
-    final Long previousVortex = LAST_VORTEX_TICK_BY_PLAYER.get(player.getUUID());
-    int vortexCount = 0;
-    if (previousVortex == null || canTriggerVortex(previousVortex, now)) {
-      for (final BoomerangEntity disc : level.getEntities(ModEntities.BOOMERANG, box, e -> true)) {
-        if (disc.isOwnedBy(player.getUUID()) && disc.canTidalVortex()) {
-          if (disc.triggerTidalVortex(level, player)) {
+    if (!tideglassDiscs.isEmpty()) {
+      final Long previousVortex = LAST_VORTEX_TICK_BY_PLAYER.get(ownerId);
+      if (previousVortex == null || canTriggerVortex(previousVortex, now)) {
+        int vortexCount = 0;
+        for (final BoomerangEntity disc : tideglassDiscs) {
+          if (disc.triggerTidalVortex(level, owner)) {
             vortexCount++;
           }
         }
-      }
-      if (vortexCount > 0) {
-        LAST_VORTEX_TICK_BY_PLAYER.put(player.getUUID(), now);
-        return vortexCount;
+        if (vortexCount > 0) {
+          LAST_VORTEX_TICK_BY_PLAYER.put(ownerId, now);
+          pruneIfOversized(LAST_VORTEX_TICK_BY_PLAYER, now, VORTEX_COOLDOWN_TICKS);
+          return vortexCount;
+        }
       }
     }
 
     // 3. Jade Chakram Blink
-    final Long previousBlink = LAST_BLINK_TICK_BY_PLAYER.get(player.getUUID());
-    if (previousBlink != null && !canTriggerBlink(previousBlink, now)) {
-      return 0;
-    }
-    for (final BoomerangEntity chakram : level.getEntities(ModEntities.BOOMERANG, box, e -> true)) {
-      if (chakram.isOwnedBy(player.getUUID()) && chakram.canJadeBlink()) {
-        if (chakram.triggerJadeBlink(level, player)) {
-          LAST_BLINK_TICK_BY_PLAYER.put(player.getUUID(), now);
+    if (firstJade != null) {
+      final Long previousBlink = LAST_BLINK_TICK_BY_PLAYER.get(ownerId);
+      if (previousBlink == null || canTriggerBlink(previousBlink, now)) {
+        if (firstJade.triggerJadeBlink(level, owner)) {
+          LAST_BLINK_TICK_BY_PLAYER.put(ownerId, now);
+          pruneIfOversized(LAST_BLINK_TICK_BY_PLAYER, now, BLINK_COOLDOWN_TICKS);
           return 1;
         }
       }
@@ -141,24 +182,49 @@ public final class ExpandRules {
     return 0;
   }
 
+  private static void pruneIfOversized(
+      final Map<UUID, Long> map, final long now, final long cooldown) {
+    if (map.size() > MAX_TRACKED_PLAYERS) {
+      map.entrySet().removeIf(entry -> canTriggerWithCooldown(entry.getValue(), now, cooldown));
+    }
+  }
+
   /**
-   * Finds a collision-free, world-border-safe teleport destination near {@code targetPos} so Jade
-   * Blink never suffocates the player inside solid blocks or clips through walls.
+   * Finds a loaded, collision-free, build-height- and world-border-safe teleport destination near
+   * {@code targetPos} so Jade Blink never suffocates the player or clips through ceilings/walls.
    */
   @Nullable
   public static Vec3 findSafeBlinkDestination(
       final ServerLevel level, final LivingEntity entity, final Vec3 targetPos) {
-    if (!level.getWorldBorder().isWithinBounds(targetPos.x, targetPos.z)) {
-      return null;
-    }
+    final double minY = level.getMinBuildHeight();
+    final double maxY = level.getMaxBuildHeight();
     final Vec3 currentPos = entity.position();
     final AABB baseBox = entity.getBoundingBox();
     for (final double yOffset : BLINK_Y_OFFSETS) {
       final Vec3 candidate = new Vec3(targetPos.x, targetPos.y + yOffset, targetPos.z);
+      if (candidate.y < minY || candidate.y + entity.getBbHeight() > maxY) {
+        continue;
+      }
+      if (!level.isLoaded(BlockPos.containing(candidate))) {
+        continue;
+      }
+      if (yOffset != 0.0
+          && level
+                  .clip(
+                      new ClipContext(
+                          targetPos,
+                          candidate,
+                          ClipContext.Block.COLLIDER,
+                          ClipContext.Fluid.NONE,
+                          entity))
+                  .getType()
+              == HitResult.Type.BLOCK) {
+        continue;
+      }
       final AABB moved =
           baseBox.move(
               candidate.x - currentPos.x, candidate.y - currentPos.y, candidate.z - currentPos.z);
-      if (level.noCollision(entity, moved)) {
+      if (level.getWorldBorder().isWithinBounds(moved) && level.noCollision(entity, moved)) {
         return candidate;
       }
     }

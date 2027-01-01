@@ -44,12 +44,10 @@ KNOWN_HARMLESS = f"No data fixer registered for {MOD_ID}:"
 
 def is_problem(entry: str) -> bool:
     match = ENTRY_START.match(entry)
-    return (
-        bool(match)
-        and match.group(1) in ("WARN", "ERROR")
-        and MOD_ID in entry
-        and KNOWN_HARMLESS not in entry
-    )
+    if not match or match.group(1) not in ("WARN", "ERROR"):
+        return False
+    sanitized = entry.replace(str(Path.cwd()), "")
+    return MOD_ID in sanitized and KNOWN_HARMLESS not in sanitized
 
 
 def pump(stream, into: queue.Queue) -> None:

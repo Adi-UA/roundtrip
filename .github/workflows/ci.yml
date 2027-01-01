@@ -16,13 +16,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 25 (toolchain)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 25
-
-      - name: Set up Java 21 (Gradle launcher)
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,3 +27,13 @@ jobs:
 
       - name: Check formatting, run tests, and build all loaders
         run: ./gradlew spotlessCheck :common:test :fabric:runGameTest :fabric:build :neoforge:build :forge:build
+
+      - name: Verify shipped JARs exclude gametest and cinematic code
+        run: |
+          for jar in fabric/build/libs/roundtrip-fabric-*.jar neoforge/build/libs/roundtrip-neoforge-*.jar forge/build/libs/roundtrip-forge-*.jar; do
+            case "$jar" in *-sources.jar) continue ;; esac
+            if jar tf "$jar" | grep -E '(gametest/|cinematic/|roundtrip_gametest)'; then
+              echo "FAIL: test/cinematic files leaked into $jar"
+              exit 1
+            fi
+          done
