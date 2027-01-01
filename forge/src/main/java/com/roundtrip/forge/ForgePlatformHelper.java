@@ -1,6 +1,8 @@
 package com.roundtrip.forge;
 
 import com.roundtrip.platform.PlatformHelper;
+import com.roundtrip.registry.IntegerGameRule;
+import net.minecraft.world.level.GameRules;
 import net.minecraftforge.fml.loading.FMLLoader;
 
 /** Forge implementation of {@link PlatformHelper}. */
@@ -13,5 +15,18 @@ public final class ForgePlatformHelper implements PlatformHelper {
   @Override
   public boolean isDevelopmentEnvironment() {
     return !FMLLoader.isProduction();
+  }
+
+  @Override
+  public GameRules.Key<GameRules.IntegerValue> registerIntegerGameRule(
+      final String name,
+      final GameRules.Category category,
+      final int defaultValue,
+      final int min,
+      final int max) {
+    return GameRules.register(
+        name,
+        category,
+        GameRules.IntegerValue.create(defaultValue, IntegerGameRule.clampOnChange(min, max)));
   }
 }
