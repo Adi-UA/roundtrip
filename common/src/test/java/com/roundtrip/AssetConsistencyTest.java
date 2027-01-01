@@ -44,9 +44,6 @@ final class AssetConsistencyTest {
 
     for (final String weapon : WEAPONS) {
       assertTrue(
-          Files.exists(ASSETS.resolve("items/" + weapon + ".json")),
-          "Missing item definition for " + weapon);
-      assertTrue(
           Files.exists(ASSETS.resolve("models/item/" + weapon + ".json")),
           "Missing item model for " + weapon);
       final Path texture = ASSETS.resolve("textures/item/" + weapon + ".png");

@@ -7,10 +7,10 @@
     " A "
   ],
   "key": {
-    "G": "minecraft:gold_ingot",
-    "L": "minecraft:lapis_lazuli",
-    "B": "roundtrip:wooden_boomerang",
-    "A": "minecraft:amethyst_shard"
+    "G": { "item": "minecraft:gold_ingot" },
+    "L": { "item": "minecraft:lapis_lazuli" },
+    "B": { "item": "roundtrip:wooden_boomerang" },
+    "A": { "item": "minecraft:amethyst_shard" }
   },
   "result": {
     "id": "roundtrip:enchanted_boomerang",

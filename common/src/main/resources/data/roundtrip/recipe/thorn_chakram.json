@@ -7,9 +7,9 @@
     "VIV"
   ],
   "key": {
-    "V": "minecraft:vine",
-    "E": "minecraft:spider_eye",
-    "I": "minecraft:iron_ingot"
+    "V": { "item": "minecraft:vine" },
+    "E": { "item": "minecraft:spider_eye" },
+    "I": { "item": "minecraft:iron_ingot" }
   },
   "result": {
     "id": "roundtrip:thorn_chakram",

@@ -7,9 +7,9 @@
     " P "
   ],
   "key": {
-    "E": "minecraft:end_rod",
-    "D": "minecraft:diamond",
-    "P": "minecraft:prismarine_crystals"
+    "E": { "item": "minecraft:end_rod" },
+    "D": { "item": "minecraft:diamond" },
+    "P": { "item": "minecraft:prismarine_crystals" }
   },
   "result": {
     "id": "roundtrip:light_disc",

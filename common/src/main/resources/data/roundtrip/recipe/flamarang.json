@@ -7,9 +7,9 @@
     " M "
   ],
   "key": {
-    "M": "minecraft:magma_cream",
-    "R": "minecraft:blaze_rod",
-    "B": "roundtrip:enchanted_boomerang"
+    "M": { "item": "minecraft:magma_cream" },
+    "R": { "item": "minecraft:blaze_rod" },
+    "B": { "item": "roundtrip:enchanted_boomerang" }
   },
   "result": {
     "id": "roundtrip:flamarang",
