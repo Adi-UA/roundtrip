@@ -37,7 +37,7 @@ tasks.named('check') {
 }
 
 jar {
-	from(rootProject.file('LICENSE')) {
+	from([rootProject.file('LICENSE'), rootProject.file('NOTICE')]) {
 		rename { "${it}_${mod_id}" }
 	}
 }
