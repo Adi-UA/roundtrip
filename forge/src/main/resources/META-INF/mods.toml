@@ -1,6 +1,6 @@
 modLoader = "javafml"
 loaderVersion = "[65,)"
-license = "MIT"
+license = "Apache-2.0"
 
 [[mods]]
 modId = "roundtrip"
