@@ -21,10 +21,10 @@ import net.minecraft.world.item.ItemDisplayContext;
  */
 public final class BoomerangRenderer
     extends EntityRenderer<BoomerangEntity, ThrownItemRenderState> {
-  private static final float SHADOW_RADIUS = 0.2F;
-  private static final float RENDER_SCALE = 1.15F;
-  private static final float SPIN_DEGREES_PER_TICK = 42.0F;
-  private static final float FLAT_TILT_DEGREES = 90.0F;
+  private static final float SHADOW_RADIUS = 0.25F;
+  private static final float RENDER_SCALE = 1.35F;
+  private static final float SPIN_DEGREES_PER_TICK = 48.0F;
+  private static final float FLIGHT_TILT_DEGREES = 68.0F;
   private static final int FULL_BRIGHT_LIGHT = 15;
 
   private final ItemModelResolver itemModelResolver;
@@ -55,8 +55,8 @@ public final class BoomerangRenderer
       final SubmitNodeCollector collector,
       final CameraRenderState camera) {
     poseStack.pushPose();
-    poseStack.translate(0.0, 0.12, 0.0);
-    poseStack.rotateDegrees(Axis.XP, FLAT_TILT_DEGREES);
+    poseStack.translate(0.0, 0.15, 0.0);
+    poseStack.rotateDegrees(Axis.XP, FLIGHT_TILT_DEGREES);
     poseStack.rotateDegrees(Axis.ZP, state.ageInTicks * SPIN_DEGREES_PER_TICK);
     poseStack.scale(RENDER_SCALE, RENDER_SCALE, RENDER_SCALE);
     state.item.submit(
