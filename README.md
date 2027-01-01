@@ -39,7 +39,7 @@ I'm primarily building Roundtrip for our private server, so it's tuned around ho
 - **Tidal Vortex** (*Tideglass Disc*) — pull nearby mobs inward into a swirling vortex, slowing them and putting out fire.
 - **Solar Burst** (*Aether Disc*) — expand mid-air into a wide luminous shockwave before snapping straight back to your hand.
 
-## In action (`v0.8` beta)
+## In action (`v0.8`)
 
 *All clips are staged scenes recorded inside Minecraft 26.3 with the real mod. They use **Sodium**, **Iris** (*Complementary Reimagined*), **3D Skin Layers**, and [**Custom Player Animations**](https://modrinth.com/mod/cpa) by RazorPlay01 for the fighter movement. Roundtrip does not include these mods.*
 
@@ -77,11 +77,17 @@ Feel free to drop Roundtrip into your server or modpack. Here is how it stays ou
 
 ## Downloads & releases
 
-`v0.8.0` JARs for **Fabric** (requires [Fabric API](https://modrinth.com/mod/fabric-api)), **NeoForge**, and **Forge** are available on:
+`v0.8.0` JARs for **Fabric** (requires [Fabric API](https://modrinth.com/mod/fabric-api)), **NeoForge**, and **Forge**:
 
-- **[GitHub Releases](https://github.com/Adi-UA/roundtrip/releases)** · **[Modrinth](https://modrinth.com/mod/roundtrip)** · **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/roundtrip)**
+| Where | Status |
+|---|---|
+| [GitHub Releases](https://github.com/Adi-UA/roundtrip/releases) | Available now |
+| [Modrinth](https://modrinth.com/mod/roundtrip) | Under review, available soon |
+| [CurseForge](https://www.curseforge.com/minecraft/mc-mods/roundtrip) | Under review, available soon |
 
-Supported versions (`v0.8.0` beta): **26.3**, **26.2**, **26.1**, **1.21.4**, and **1.21.1** (Fabric, NeoForge, Forge), plus **1.20.1** (Fabric, Forge). Older ports keep full gameplay parity within each version's vanilla APIs (handheld disc glow requires MC 1.21.2+, and on 1.20.1 Fabric custom enchantments appear in villager trades and loot chests rather than the enchanting table).
+In the meantime, you can also [build from source](#playtest--build-locally). `main` targets 26.3, and each older version has its own branch, such as `port/1.21.4`.
+
+Supported versions (`v0.8.0`): **26.3**, **26.2**, **26.1**, **1.21.4**, and **1.21.1** (Fabric, NeoForge, Forge), plus **1.20.1** (Fabric, Forge). Older ports keep full gameplay parity within each version's vanilla APIs (handheld disc glow requires MC 1.21.2+, and on 1.20.1 Fabric custom enchantments appear in villager trades and loot chests rather than the enchanting table).
 
 ## Playtest & build locally
 
