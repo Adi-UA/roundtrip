@@ -28,6 +28,10 @@ Players holding high-tier weapons display luminous concentric bands orbiting bot
 - **WHEN** a visible player holds a Jade Chakram, Tideglass Disc, or Aether Disc
 - **THEN** `ArmRingsLayer` renders 1 jade ring, 2 sea-glass aqua rings, or 3 starlight-gold rings orbiting each arm
 
+#### Scenario: Ring bands widen with weapon tier
+- **WHEN** a visible player holds a Jade Chakram, Tideglass Disc, or Aether Disc
+- **THEN** every band is `0.084` blocks wide for the 1-ring set, `0.102` for the 2-ring set, or `0.120` for the 3-ring set
+
 ### Requirement: Aether Disc Solar Burst expansion and golden sky veil
 Pressing the Solar Burst keybind (`R` by default) while an Aether Disc is airborne expands it for an AoE burst, flashes a brief golden upper-sky veil, and snaps it into returning flight.
 
