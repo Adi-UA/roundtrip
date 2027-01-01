@@ -8,19 +8,28 @@ import com.roundtrip.client.BoomerangRenderer;
 import com.roundtrip.client.RoundtripKeybinds;
 import com.roundtrip.registry.ModEntities;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.player.AvatarRenderer;
-import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** Client-only Forge entry point for Roundtrip renderers, arm rings, keybinds, and effects. */
-@Mod.EventBusSubscriber(modid = Roundtrip.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(
+    modid = Roundtrip.MOD_ID,
+    value = Dist.CLIENT,
+    bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class RoundtripForgeClient {
   private RoundtripForgeClient() {}
+
+  @SubscribeEvent
+  public static void setUp(final FMLClientSetupEvent event) {
+    MinecraftForge.EVENT_BUS.addListener(RoundtripForgeClient::onClientTick);
+  }
 
   @SubscribeEvent
   public static void registerRenderers(final EntityRenderersEvent.RegisterRenderers event) {
@@ -30,8 +39,9 @@ public final class RoundtripForgeClient {
 
   @SubscribeEvent
   public static void addLayers(final EntityRenderersEvent.AddLayers event) {
-    for (final PlayerModelType type : event.getModelTypes()) {
-      if (event.getPlayerRenderer(type) instanceof AvatarRenderer<?> renderer) {
+    for (final String skin : event.getSkins()) {
+      final PlayerRenderer renderer = event.getSkin(skin);
+      if (renderer != null) {
         renderer.addLayer(new ArmRingsLayer(renderer));
       }
     }
@@ -42,8 +52,9 @@ public final class RoundtripForgeClient {
     event.register(RoundtripKeybinds.AETHER_BURST);
   }
 
-  @SubscribeEvent
-  public static void onClientTick(final TickEvent.ClientTickEvent.Post event) {
-    RoundtripKeybinds.onClientTick(Minecraft.getInstance(), RoundtripForge::sendExpandToServer);
+  private static void onClientTick(final TickEvent.ClientTickEvent event) {
+    if (event.phase == TickEvent.Phase.END) {
+      RoundtripKeybinds.onClientTick(Minecraft.getInstance(), RoundtripForge::sendExpandToServer);
+    }
   }
 }
