@@ -16,12 +16,12 @@ fill ~-11 ~0 ~4 ~-5 ~4 ~18 deepslate_bricks outline
 fill ~-10 ~0 ~4 ~-6 ~3 ~4 air
 fill ~-10 ~0 ~5 ~-6 ~3 ~17 air
 
-# 4. Target pen straight ahead (+Z) with 3 stationary mobs to test damage, knockback & elemental effects
+# 4. Target pen straight ahead (+Z) with 3 sun-proof husks to test damage, knockback & elemental effects
 fill ~-3 ~0 ~12 ~3 ~0 ~16 oak_fence outline
 fill ~-2 ~0 ~13 ~2 ~0 ~15 air
-summon minecraft:zombie ~-2 ~0 ~14 {NoAI:1b,PersistenceRequired:1b}
-summon minecraft:zombie ~0 ~0 ~14 {NoAI:1b,PersistenceRequired:1b}
-summon minecraft:zombie ~2 ~0 ~14 {NoAI:1b,PersistenceRequired:1b}
+summon minecraft:husk ~-2 ~0 ~14 {NoAI:1b,PersistenceRequired:1b}
+summon minecraft:husk ~0 ~0 ~14 {NoAI:1b,PersistenceRequired:1b}
+summon minecraft:husk ~2 ~0 ~14 {NoAI:1b,PersistenceRequired:1b}
 
 # 5. Enchanting & anvil station right beside the player
 setblock ~-2 ~0 ~0 enchanting_table
