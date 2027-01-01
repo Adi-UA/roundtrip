@@ -39,7 +39,11 @@ def entries(lines: list[str]) -> list[str]:
 
 def is_problem(entry: str) -> bool:
     match = ENTRY_START.match(entry)
-    return bool(match) and match.group(1) in ("WARN", "ERROR") and MOD_ID in entry
+    if not match or match.group(1) not in ("WARN", "ERROR"):
+        return False
+    # Strip the repo root path so unrelated loader warnings mentioning the workspace dir don't trip.
+    sanitized = entry.replace(str(Path.cwd()), "")
+    return MOD_ID in sanitized
 
 
 def pump(stream, into: queue.Queue) -> None:
