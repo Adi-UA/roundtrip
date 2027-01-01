@@ -54,6 +54,16 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
     state.profile = BoomerangVisualProfile.forItem(rendered.getItem());
     state.expanded = entity.isExpanded();
     state.burstAge = state.expanded ? entity.burstAgeTicks() + partialTick : 0.0F;
+    final Vec3 burstOrigin = entity.clientBurstOrigin();
+    if (state.expanded && burstOrigin != null) {
+      state.burstOffsetX = burstOrigin.x - state.x;
+      state.burstOffsetY = burstOrigin.y - state.y;
+      state.burstOffsetZ = burstOrigin.z - state.z;
+    } else {
+      state.burstOffsetX = 0.0;
+      state.burstOffsetY = 0.0;
+      state.burstOffsetZ = 0.0;
+    }
     this.itemModelResolver.updateForNonLiving(
         state.item, rendered, ItemDisplayContext.GROUND, entity);
 
@@ -114,8 +124,11 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
     }
 
     if (state.expanded) {
+      poseStack.pushPose();
+      poseStack.translate(state.burstOffsetX, state.burstOffsetY, state.burstOffsetZ);
       BurstVfxRenderer.submitBurst(
           poseStack, collector, profile.hasAfterimage(), state.burstAge, BLADE_Y_OFFSET);
+      poseStack.popPose();
     }
     super.submit(state, poseStack, collector, camera);
   }
@@ -141,9 +154,16 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
 
   @Override
   protected AABB getBoundingBoxForCulling(final BoomerangEntity entity, final float partialTicks) {
-    // Expand culling bounds generously while sunbeams and aurora ribbons span 30+ blocks of sky.
-    final double inflate = entity.isExpanded() ? 36.0 : 1.5;
-    return super.getBoundingBoxForCulling(entity, partialTicks).inflate(inflate);
+    final AABB base = super.getBoundingBoxForCulling(entity, partialTicks).inflate(1.5);
+    if (!entity.isExpanded()) {
+      return base;
+    }
+    final Vec3 origin = entity.clientBurstOrigin();
+    final AABB burstBox =
+        origin != null
+            ? AABB.ofSize(origin, 56.0, 48.0, 56.0)
+            : super.getBoundingBoxForCulling(entity, partialTicks).inflate(28.0);
+    return base.minmax(burstBox);
   }
 
   @Override

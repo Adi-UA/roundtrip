@@ -32,7 +32,7 @@ public final class BurstVfxRenderer {
   private static final RenderType RING_RENDER_TYPE =
       RenderTypes.entityTranslucentEmissive(RING_ARC_TEXTURE);
 
-  public static final float MAX_VFX_DURATION_TICKS = 44.0F;
+  public static final float MAX_VFX_DURATION_TICKS = 28.0F;
   private static final float ANTICIPATION_TICKS = 2.5F;
   private static final float AETHER_HOLD_END = 10.5F;
   private static final float TIDE_HOLD_END = 8.5F;

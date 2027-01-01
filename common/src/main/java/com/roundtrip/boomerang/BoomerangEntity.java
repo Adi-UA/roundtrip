@@ -86,6 +86,7 @@ public class BoomerangEntity extends Entity {
   private boolean returnItem = true;
   private int catchGlideTicksRemaining = -1;
   private int burstHoldTicksRemaining = 0;
+  @Nullable private Vec3 clientBurstOrigin;
   @Nullable private State flightState;
   @Nullable private BoomerangStats effectiveStats;
   private final Map<UUID, Integer> lastHitTickByMob = new HashMap<>();
@@ -134,6 +135,11 @@ public class BoomerangEntity extends Entity {
 
   public int burstAgeTicks() {
     return this.entityData.get(DATA_BURST_AGE);
+  }
+
+  @Nullable
+  public Vec3 clientBurstOrigin() {
+    return clientBurstOrigin;
   }
 
   public boolean canSolarBurst() {
@@ -241,6 +247,11 @@ public class BoomerangEntity extends Entity {
   public void tick() {
     super.tick();
     if (!(level() instanceof ServerLevel serverLevel)) {
+      // Anchor the burst VFX at the exact detonation spot so it stays grounded while the disc
+      // returns.
+      if (isExpanded() && clientBurstOrigin == null) {
+        clientBurstOrigin = position();
+      }
       // Entity.commonTick() drives LinearInterpolationHandler + xOld/yOld/zOld smoothly on client.
       clientTickEffect.accept(this);
       return;
