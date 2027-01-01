@@ -1,0 +1,21 @@
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Gradle and Java builds
+.gradle/
+build/
+*/build/
+run/
+*/run/
+out/
+logs/
+*.log
+hs_err_pid*
+
+# Local scratch exports
+data/
