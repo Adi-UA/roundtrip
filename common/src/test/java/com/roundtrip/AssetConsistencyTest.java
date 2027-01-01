@@ -93,15 +93,15 @@ final class AssetConsistencyTest {
   }
 
   @Test
-  void bothLoadersDeclareRoundtripModIdAndMitLicense() throws IOException {
+  void bothLoadersDeclareRoundtripModIdAndApacheLicense() throws IOException {
     final JsonObject fabricMod = readJson(Path.of("fabric/src/main/resources/fabric.mod.json"));
     assertEquals(Roundtrip.MOD_ID, fabricMod.get("id").getAsString());
-    assertEquals("MIT", fabricMod.get("license").getAsString());
+    assertEquals("Apache-2.0", fabricMod.get("license").getAsString());
 
     final String forgeToml =
         Files.readString(Path.of("forge/src/main/resources/META-INF/mods.toml"));
     assertTrue(forgeToml.contains("modId = \"roundtrip\""));
-    assertTrue(forgeToml.contains("license = \"MIT\""));
+    assertTrue(forgeToml.contains("license = \"Apache-2.0\""));
   }
 
   private static void assertTransparentSprite(final Path png, final String weapon)
