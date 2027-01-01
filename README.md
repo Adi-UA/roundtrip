@@ -4,8 +4,8 @@
 
 # Roundtrip
 
-<!-- Replace YOUR_GITHUB_USER, YOUR_MODRINTH_SLUG, and YOUR_CURSEFORGE_ID once published -->
-[![CI](https://img.shields.io/github/actions/workflow/status/YOUR_GITHUB_USER/roundtrip/ci.yml?branch=main&label=CI)](https://github.com/YOUR_GITHUB_USER/roundtrip/actions)
+<!-- Replace YOUR_MODRINTH_SLUG, YOUR_CURSEFORGE_ID, and YOUR_CURSEFORGE_SLUG once published -->
+[![CI](https://img.shields.io/github/actions/workflow/status/Adi-UA/roundtrip/ci.yml?branch=main&label=CI)](https://github.com/Adi-UA/roundtrip/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20%E2%80%93%2026.3-brightgreen.svg)](#downloads--releases)
 [![Modrinth](https://img.shields.io/modrinth/dt/YOUR_MODRINTH_SLUG?logo=modrinth&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)
@@ -80,7 +80,7 @@ Feel free to drop Roundtrip into your server or modpack. Here is how it stays ou
 
 Once `v0.8.0` beta builds are published, JARs for **Fabric** (requires [Fabric API](https://modrinth.com/mod/fabric-api)), **NeoForge**, and **Forge** will be available on:
 
-- **[GitHub Releases](https://github.com/YOUR_GITHUB_USER/roundtrip/releases)** · **[Modrinth](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)** · **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/YOUR_CURSEFORGE_SLUG)**
+- **[GitHub Releases](https://github.com/Adi-UA/roundtrip/releases)** · **[Modrinth](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)** · **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/YOUR_CURSEFORGE_SLUG)**
 
 Supported versions (`v0.8.0` beta): **26.3**, **26.2**, **26.1**, **1.21.4**, and **1.21.1** (Fabric, NeoForge, Forge), plus **1.20.1** (Fabric, Forge). Older ports keep full gameplay parity within each version's vanilla APIs (handheld disc glow requires MC 1.21.2+, and on 1.20.1 Fabric custom enchantments appear in villager trades and loot chests rather than the enchanting table).
 

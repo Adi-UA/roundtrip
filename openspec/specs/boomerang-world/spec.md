@@ -7,7 +7,7 @@ Defines the in-world Minecraft integration for Roundtrip: the seven v1 boomerang
 ## Requirements
 
 ### Requirement: V1 weapon roster and guidebook
-Roundtrip provides seven throwable weapons with distinct stat cards plus a lore-friendly guidebook.
+Roundtrip provides seven throwable weapons with distinct stat cards plus an in-game guidebook.
 
 #### Scenario: Seven registered weapons
 - **WHEN** the mod initializes on Fabric, NeoForge, or Forge

@@ -10,8 +10,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.WrittenBookContent;
 
 /**
- * Builds the lore-friendly Roundtrip Guide as a vanilla written book with translatable pages so it
- * works natively across Fabric, NeoForge, and Forge in every language.
+ * Builds the in-game Roundtrip Guide as a vanilla written book with translatable pages so it works
+ * natively across Fabric, NeoForge, and Forge in every language.
  */
 public final class GuideBook {
   public static final int PAGE_COUNT = 6;
