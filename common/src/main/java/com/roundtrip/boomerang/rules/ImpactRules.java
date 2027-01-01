@@ -98,6 +98,7 @@ public final class ImpactRules {
         source,
         damage);
     applyHitEffect(target, stats.hitEffect(), fireAspect);
+    spawnHitBurst(level, target, stats.hitEffect());
     level.playSound(
         null,
         target.getX(),
@@ -156,5 +157,26 @@ public final class ImpactRules {
     if (effect != BoomerangStats.HitEffect.FIRE && fireAspectLevel > 0) {
       target.igniteForSeconds(fireAspectLevel * FIRE_ASPECT_SECONDS_PER_LEVEL);
     }
+  }
+
+  private static void spawnHitBurst(
+      final ServerLevel level, final LivingEntity target, final BoomerangStats.HitEffect effect) {
+    final var particle =
+        switch (effect) {
+          case FROST -> net.minecraft.core.particles.ParticleTypes.SNOWFLAKE;
+          case FIRE -> net.minecraft.core.particles.ParticleTypes.FLAME;
+          case POISON -> net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER;
+          case NONE -> net.minecraft.core.particles.ParticleTypes.CRIT;
+        };
+    level.sendParticles(
+        particle,
+        target.getX(),
+        target.getY() + target.getBbHeight() * 0.5,
+        target.getZ(),
+        10,
+        0.25,
+        0.25,
+        0.25,
+        0.15);
   }
 }

@@ -144,6 +144,7 @@ public class BoomerangEntity extends Entity {
     }
 
     final Vec3 prevPos = position();
+    final Vec3 prevVelocity = getDeltaMovement();
     if (flightState.phase() == Phase.OUTBOUND) {
       handleOutboundBlockCollision(serverLevel, prevPos);
     }
@@ -151,10 +152,17 @@ public class BoomerangEntity extends Entity {
     final Vec3 handTarget = owner.getEyePosition().subtract(0.0, RETURN_HAND_OFFSET_Y, 0.0);
     flightState = FlightRules.step(flightState, toPure(handTarget), effectiveStats);
     final Vec3 nextPos = toMc(flightState.position());
+    final Vec3 nextVelocity = toMc(flightState.velocity());
 
     handleMobCollisions(serverLevel, owner, prevPos, nextPos);
     setPos(nextPos.x, nextPos.y, nextPos.z);
-    setDeltaMovement(toMc(flightState.velocity()));
+    setDeltaMovement(nextVelocity);
+    // Force client motion sync whenever direction changes (wall bounce, turnaround, or homing
+    // curve).
+    if (nextVelocity.distanceToSqr(prevVelocity) > 1e-4) {
+      this.syncVelocity = true;
+      this.syncPosition = true;
+    }
 
     if (flightState.caught()) {
       returnIfReturnable(owner);
@@ -272,16 +280,44 @@ public class BoomerangEntity extends Entity {
     }
 
     final Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i());
-    flightState = FlightRules.onBlockHit(flightState, toPure(normal), effectiveStats);
+    final Vec3 bounceOrigin = hit.getLocation().add(normal.scale(0.12));
+    final State positionedAtWall =
+        new State(
+            toPure(bounceOrigin),
+            flightState.velocity(),
+            flightState.phase(),
+            flightState.distanceTraveled(),
+            flightState.bounceCount(),
+            flightState.mobHitCount(),
+            false);
+    flightState = FlightRules.onBlockHit(positionedAtWall, toPure(normal), effectiveStats);
+    setPos(bounceOrigin.x, bounceOrigin.y, bounceOrigin.z);
+    this.syncVelocity = true;
+    this.syncPosition = true;
+
+    spawnBounceSparks(level, bounceOrigin);
     level.playSound(
         null,
-        hit.getLocation().x,
-        hit.getLocation().y,
-        hit.getLocation().z,
+        bounceOrigin.x,
+        bounceOrigin.y,
+        bounceOrigin.z,
         ModSounds.BOOMERANG_BOUNCE,
         SoundSource.PLAYERS,
-        0.65F,
+        0.75F,
         1.0F + level.getRandom().nextFloat() * 0.25F);
+  }
+
+  private void spawnBounceSparks(final ServerLevel level, final Vec3 pos) {
+    final var item = renderedItem().getItem();
+    final var spark =
+        item == ModItems.FLAMARANG
+            ? net.minecraft.core.particles.ParticleTypes.FLAME
+            : item == ModItems.ICE_BOOMERANG
+                ? net.minecraft.core.particles.ParticleTypes.SNOWFLAKE
+                : item == ModItems.LIGHT_DISC || item == ModItems.PRISMARINE_DISC
+                    ? net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK
+                    : net.minecraft.core.particles.ParticleTypes.CRIT;
+    level.sendParticles(spark, pos.x, pos.y, pos.z, 8, 0.12, 0.12, 0.12, 0.12);
   }
 
   private void handleMobCollisions(
