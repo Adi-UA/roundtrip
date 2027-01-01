@@ -20,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -41,6 +42,8 @@ public final class BoomerangGameTests {
         id("wooden_boomerang_throws_and_returns"),
         BoomerangGameTests::woodenBoomerangThrowsAndReturns);
     map.put(id("light_disc_stack_juggles_and_merges"), BoomerangGameTests::lightDiscStackJuggles);
+    map.put(
+        id("light_disc_bounces_off_wall_and_returns"), BoomerangGameTests::lightDiscBouncesOffWall);
     map.put(id("ice_boomerang_damages_and_chills_mob"), BoomerangGameTests::iceBoomerangChillsMob);
     return map;
   }
@@ -111,6 +114,32 @@ public final class BoomerangGameTests {
                 player.getInventory().getItem(0).getCount(),
                 5,
                 "all 5 discs merged back into slot 0"));
+  }
+
+  private static void lightDiscBouncesOffWall(final GameTestHelper helper) {
+    // Build a solid stone wall at z = 7 and throw a Light Disc at an angle (-30 deg) into it.
+    for (int x = 1; x <= 7; x++) {
+      for (int y = 1; y <= 4; y++) {
+        helper.setBlock(new BlockPos(x, y, 7), Blocks.STONE);
+      }
+    }
+
+    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Vec3 start = helper.absoluteVec(new Vec3(3.5, 2.0, 2.5));
+    player.setPos(start.x, start.y, start.z);
+    player.setYRot(-30.0F);
+    player.setXRot(0.0F);
+    player.getInventory().setSelectedSlot(1);
+    player.getInventory().setItem(1, new ItemStack(ModItems.LIGHT_DISC, 1));
+
+    ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+    helper.assertTrue(player.getInventory().getItem(1).isEmpty(), "disc left slot 1 on throw");
+
+    helper.succeedWhen(
+        () ->
+            helper.assertTrue(
+                player.getInventory().getItem(1).is(ModItems.LIGHT_DISC),
+                "angled bouncing Light Disc returned cleanly to slot 1"));
   }
 
   private static void iceBoomerangChillsMob(final GameTestHelper helper) {

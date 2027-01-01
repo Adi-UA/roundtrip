@@ -7,11 +7,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.roundtrip.guide.GuideBook;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -45,9 +47,9 @@ final class AssetConsistencyTest {
       assertTrue(
           Files.exists(ASSETS.resolve("models/item/" + weapon + ".json")),
           "Missing item model for " + weapon);
-      assertTrue(
-          Files.exists(ASSETS.resolve("textures/item/" + weapon + ".png")),
-          "Missing texture PNG for " + weapon);
+      final Path texture = ASSETS.resolve("textures/item/" + weapon + ".png");
+      assertTrue(Files.exists(texture), "Missing texture PNG for " + weapon);
+      assertTransparentSprite(texture, weapon);
       assertTrue(
           Files.exists(DATA.resolve("recipe/" + weapon + ".json")),
           "Missing recipe JSON for " + weapon);
@@ -108,6 +110,16 @@ final class AssetConsistencyTest {
         Files.readString(Path.of("forge/src/main/resources/META-INF/mods.toml"));
     assertTrue(forgeToml.contains("modId = \"roundtrip\""));
     assertTrue(forgeToml.contains("license = \"MIT\""));
+  }
+
+  private static void assertTransparentSprite(final Path png, final String weapon)
+      throws IOException {
+    final BufferedImage image = ImageIO.read(png.toFile());
+    assertTrue(image != null, "Unreadable PNG for " + weapon);
+    assertTrue(image.getColorModel().hasAlpha(), "Sprite lacks alpha channel: " + weapon);
+    final int cornerAlpha = (image.getRGB(0, 0) >>> 24) & 0xFF;
+    assertEquals(
+        0, cornerAlpha, "Top-left corner should be transparent (no opaque box): " + weapon);
   }
 
   private static JsonObject readJson(final Path path) throws IOException {
