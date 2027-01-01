@@ -3,6 +3,7 @@ package com.roundtrip.boomerang.rules;
 import com.roundtrip.boomerang.BoomerangStats;
 import com.roundtrip.registry.ModSounds;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -83,7 +84,7 @@ public final class CatchRules {
     if (!stats.isStackable()) {
       return 0.95F + randomUnit * 0.2F;
     }
-    final int step = Math.clamp(activeVolleyIndex, 0, stats.maxStackSize() - 1);
+    final int step = Mth.clamp(activeVolleyIndex, 0, stats.maxStackSize() - 1);
     return VOLLEY_THROW_BASE_PITCH + step * VOLLEY_THROW_PITCH_STEP;
   }
 
@@ -96,7 +97,7 @@ public final class CatchRules {
     if (maxStackSize <= 1) {
       return 1.05F + randomUnit * 0.15F;
     }
-    final int step = Math.clamp(returnedStackCount - 1, 0, maxStackSize - 1);
+    final int step = Mth.clamp(returnedStackCount - 1, 0, maxStackSize - 1);
     return VOLLEY_CATCH_BASE_PITCH + step * VOLLEY_CATCH_PITCH_STEP;
   }
 
@@ -110,7 +111,7 @@ public final class CatchRules {
         final Inventory inventory = player.getInventory();
         for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
           final ItemStack candidate = inventory.getItem(i);
-          if (ItemStack.isSameItemSameComponents(candidate, thrownStack)) {
+          if (ItemStack.isSameItemSameTags(candidate, thrownStack)) {
             currentCount = Math.max(currentCount, candidate.getCount());
           }
         }
@@ -123,11 +124,11 @@ public final class CatchRules {
       final Player player, final ItemStack thrownStack, final int preferredSlot) {
     if (preferredSlot == OFFHAND_SLOT) {
       final ItemStack offhand = player.getItemInHand(InteractionHand.OFF_HAND);
-      return ItemStack.isSameItemSameComponents(offhand, thrownStack) ? offhand.getCount() : 0;
+      return ItemStack.isSameItemSameTags(offhand, thrownStack) ? offhand.getCount() : 0;
     }
     if (preferredSlot >= 0 && preferredSlot < Inventory.INVENTORY_SIZE) {
       final ItemStack slotStack = player.getInventory().getItem(preferredSlot);
-      return ItemStack.isSameItemSameComponents(slotStack, thrownStack) ? slotStack.getCount() : 0;
+      return ItemStack.isSameItemSameTags(slotStack, thrownStack) ? slotStack.getCount() : 0;
     }
     return 0;
   }
@@ -167,7 +168,7 @@ public final class CatchRules {
   }
 
   private static boolean tryMerge(final ItemStack existing, final ItemStack incoming) {
-    if (!ItemStack.isSameItemSameComponents(existing, incoming)
+    if (!ItemStack.isSameItemSameTags(existing, incoming)
         || !canMergeInto(existing.getCount(), incoming.getCount(), existing.getMaxStackSize())) {
       return false;
     }

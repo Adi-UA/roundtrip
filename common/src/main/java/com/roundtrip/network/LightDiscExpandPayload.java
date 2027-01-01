@@ -1,23 +1,12 @@
 package com.roundtrip.network;
 
 import com.roundtrip.Roundtrip;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 
 /**
- * Client-to-server payload sent when a player presses the Aether Disc Solar Burst keybind to expand
- * their airborne Aether Discs for an AoE burst and immediate return.
+ * Empty client-to-server message sent when a player presses the special ability key while one of
+ * their weapons is airborne. The server decides which ability runs.
  */
-public record LightDiscExpandPayload() implements CustomPacketPayload {
-  public static final Type<LightDiscExpandPayload> TYPE =
-      new Type<>(Roundtrip.id("light_disc_expand"));
-
-  public static final StreamCodec<RegistryFriendlyByteBuf, LightDiscExpandPayload> STREAM_CODEC =
-      StreamCodec.unit(new LightDiscExpandPayload());
-
-  @Override
-  public Type<? extends CustomPacketPayload> type() {
-    return TYPE;
-  }
+public record LightDiscExpandPayload() {
+  public static final ResourceLocation ID = Roundtrip.id("light_disc_expand");
 }

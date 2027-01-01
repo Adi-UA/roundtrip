@@ -6,8 +6,6 @@ import com.roundtrip.registry.ModSounds;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -17,7 +15,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
@@ -33,8 +30,8 @@ public final class ImpactRules {
 
   private static final int FROST_SLOWNESS_TICKS = 60;
   private static final int FROST_FREEZE_TICKS = 80;
-  private static final float FIRE_SECONDS_BASE = 4.0F;
-  private static final float FIRE_ASPECT_SECONDS_PER_LEVEL = 4.0F;
+  private static final int FIRE_SECONDS_BASE = 4;
+  private static final int FIRE_ASPECT_SECONDS_PER_LEVEL = 4;
   private static final int POISON_TICKS = 80;
   private static final float KNOCKBACK_BONUS_PER_LEVEL = 0.5F;
 
@@ -75,10 +72,13 @@ public final class ImpactRules {
       final ItemStack weaponStack,
       final BoomerangStats stats,
       final Vec3 projectileVelocity) {
-    final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
-    final int sharpness = enchantmentLevel(level, weaponStack, Enchantments.SHARPNESS);
-    final int knockbackLevel = enchantmentLevel(level, weaponStack, Enchantments.KNOCKBACK);
-    final int fireAspect = enchantmentLevel(level, weaponStack, Enchantments.FIRE_ASPECT);
+    final int damagePercent = ModGameRules.DAMAGE_MULTIPLIER_PERCENT.get(level);
+    final int sharpness =
+        EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SHARPNESS, weaponStack);
+    final int knockbackLevel =
+        EnchantmentHelper.getItemEnchantmentLevel(Enchantments.KNOCKBACK, weaponStack);
+    final int fireAspect =
+        EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FIRE_ASPECT, weaponStack);
 
     final float damage = effectiveDamage(stats.damage(), damagePercent, sharpness);
     final DamageSource source =
@@ -86,17 +86,13 @@ public final class ImpactRules {
             ? level.damageSources().playerAttack(player)
             : level.damageSources().thrown(projectile, owner);
 
-    final boolean hurt = target.hurtServer(level, source, damage);
+    final boolean hurt = target.hurt(source, damage);
     if (!hurt) {
       return false;
     }
 
     applyKnockback(
-        target,
-        projectileVelocity,
-        stats.knockback() + knockbackLevel * KNOCKBACK_BONUS_PER_LEVEL,
-        source,
-        damage);
+        target, projectileVelocity, stats.knockback() + knockbackLevel * KNOCKBACK_BONUS_PER_LEVEL);
     applyHitEffect(target, stats.hitEffect(), fireAspect);
     spawnHitBurst(level, target, stats.hitEffect());
     level.playSound(
@@ -111,25 +107,8 @@ public final class ImpactRules {
     return true;
   }
 
-  public static int enchantmentLevel(
-      final ServerLevel level, final ItemStack stack, final ResourceKey<Enchantment> key) {
-    if (stack.isEmpty()) {
-      return 0;
-    }
-    return level
-        .registryAccess()
-        .lookupOrThrow(Registries.ENCHANTMENT)
-        .get(key)
-        .map(holder -> EnchantmentHelper.getItemEnchantmentLevel(holder, stack))
-        .orElse(0);
-  }
-
   private static void applyKnockback(
-      final LivingEntity target,
-      final Vec3 velocity,
-      final float strength,
-      final DamageSource source,
-      final float damage) {
+      final LivingEntity target, final Vec3 velocity, final float strength) {
     if (strength <= 0.0F) {
       return;
     }
@@ -137,25 +116,25 @@ public final class ImpactRules {
     if (horizontalLen < 1e-6) {
       return;
     }
-    target.knockback(
-        strength, -velocity.x / horizontalLen, -velocity.z / horizontalLen, source, damage);
+    target.knockback(strength, -velocity.x / horizontalLen, -velocity.z / horizontalLen);
   }
 
   private static void applyHitEffect(
       final LivingEntity target, final BoomerangStats.HitEffect effect, final int fireAspectLevel) {
     switch (effect) {
       case FROST -> {
-        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, FROST_SLOWNESS_TICKS, 1));
+        target.addEffect(
+            new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FROST_SLOWNESS_TICKS, 1));
         target.setTicksFrozen(Math.max(target.getTicksFrozen(), FROST_FREEZE_TICKS));
       }
       case FIRE ->
-          target.igniteForSeconds(
+          target.setSecondsOnFire(
               FIRE_SECONDS_BASE + fireAspectLevel * FIRE_ASPECT_SECONDS_PER_LEVEL);
       case POISON -> target.addEffect(new MobEffectInstance(MobEffects.POISON, POISON_TICKS, 0));
       case NONE -> {}
     }
     if (effect != BoomerangStats.HitEffect.FIRE && fireAspectLevel > 0) {
-      target.igniteForSeconds(fireAspectLevel * FIRE_ASPECT_SECONDS_PER_LEVEL);
+      target.setSecondsOnFire(fireAspectLevel * FIRE_ASPECT_SECONDS_PER_LEVEL);
     }
   }
 
