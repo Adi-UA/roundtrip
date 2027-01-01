@@ -63,8 +63,8 @@ public final class CinematicScenes {
   }
 
   /**
-   * Scene 1: Low western golden-hour sun — cornered ranger crouches, leaps, and banks a Starbound
-   * Boomerang off the canyon wall around cover to sweep hidden skeletons.
+   * Scene 1: Golden-hour starter cabin — early-game player defends their front yard with a Wooden
+   * Boomerang and Starbound Boomerang against approaching zombies and skeletons.
    */
   private static void shootBankShot(
       final CinematicDirector director, final TestSingleplayerContext world) {
@@ -72,8 +72,7 @@ public final class CinematicScenes {
     world
         .getServer()
         .runOnServer(s -> CinematicSetBuilder.buildCanyonBankStage(s.overworld(), STAGE_ORIGIN));
-    // Low golden western sun hitting the +X bounce wall directly
-    director.setAtmosphere(12000, false);
+    director.setAtmosphere(12150, false);
 
     final AtomicReference<Mannequin> ranger = new AtomicReference<>();
     world
@@ -84,47 +83,60 @@ public final class CinematicScenes {
               ranger.set(
                   CinematicActor.spawnFighter(
                       lvl,
-                      p(0.0, 1.0, 2.5),
-                      p(5.8, 2.2, 8.2),
-                      ModItems.THORN_CHAKRAM,
+                      p(0.0, 1.0, 3.0),
+                      p(0.0, 2.0, 11.5),
+                      ModItems.WOODEN_BOOMERANG,
                       Items.LEATHER_CHESTPLATE,
-                      Items.IRON_LEGGINGS,
+                      Items.LEATHER_LEGGINGS,
                       Items.LEATHER_BOOTS));
-              // Skeletons lined right along the exact reflected wall-bounce path!
-              CinematicActor.spawnArmoredSkeleton(lvl, p(3.0, 1.0, 11.2), p(0.0, 1.0, 2.5));
-              CinematicActor.spawnArmoredSkeleton(lvl, p(1.2, 1.0, 12.8), p(0.0, 1.0, 2.5));
-              CinematicActor.spawnArmoredSkeleton(lvl, p(-0.6, 1.0, 14.4), p(0.0, 1.0, 2.5));
+              // Normal early-game mobs approaching the starter cabin along the dirt path
+              CinematicActor.spawnZombie(lvl, p(-0.5, 1.0, 9.8), p(0.0, 1.0, 3.0), false);
+              CinematicActor.spawnZombie(lvl, p(0.9, 1.0, 11.6), p(0.0, 1.0, 3.0), false);
+              CinematicActor.spawnArmoredSkeleton(lvl, p(-1.1, 1.0, 13.0), p(0.0, 1.0, 3.0));
             });
 
-    // One fluid sweeping "oner" camera arc: low behind ranger -> glides into open alley -> wide
-    // payoff!
+    // Smooth sunlit sweep from the starter cabin porch out across the yard as both throws land!
     final List<CameraCut> cuts =
         List.of(
             new CameraCut(
                 0,
                 new CameraSpline(
                     List.of(
-                        p(-2.5, 2.5, -0.8), p(2.6, 3.0, 3.2), p(2.8, 3.8, 7.8), p(-3.5, 4.4, 15.2)),
+                        p(-4.8, 3.0, 1.0),
+                        p(-5.6, 3.6, 5.5),
+                        p(-5.2, 4.0, 10.5),
+                        p(-3.8, 3.8, 14.5)),
                     List.of(
-                        p(0.6, 2.1, 3.5), p(5.6, 2.3, 8.6), p(2.2, 2.2, 11.2), p(1.0, 2.1, 12.4)),
+                        p(0.0, 2.2, 3.5), p(0.0, 2.1, 8.0), p(0.0, 2.0, 10.5), p(0.0, 2.1, 9.5)),
                     58,
                     58)));
     director.moveCameraAndSettle(cuts.get(0).spline().sample(0.0), 10);
 
     director.captureMultiCut(
         "bank_shot",
-        56,
-        17,
-        24,
+        54,
+        -1,
+        -1,
         cuts,
         (lvl, tick) -> {
           if (tick == 6) {
             CinematicActor.crouchAnticipate(ranger.get(), true);
-          } else if (tick == 12) {
+          } else if (tick == 11) {
             CinematicActor.crouchAnticipate(ranger.get(), false);
-            CinematicActor.leapToward(ranger.get(), p(1.5, 1.0, 4.0), 0.24, 0.28);
+            CinematicActor.leapToward(ranger.get(), p(0.0, 1.0, 4.5), 0.20, 0.24);
             CinematicActor.throwWeapon(
-                lvl, ranger.get(), (BoomerangItem) ModItems.THORN_CHAKRAM, p(6.0, 2.2, 8.2), 1.05F);
+                lvl,
+                ranger.get(),
+                (BoomerangItem) ModItems.WOODEN_BOOMERANG,
+                p(-0.4, 2.1, 10.0),
+                0.98F);
+          } else if (tick == 27) {
+            CinematicActor.throwWeapon(
+                lvl,
+                ranger.get(),
+                (BoomerangItem) ModItems.ENCHANTED_BOOMERANG,
+                p(0.6, 2.1, 12.2),
+                1.08F);
           }
         });
   }

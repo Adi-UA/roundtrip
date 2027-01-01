@@ -103,22 +103,44 @@ public final class CinematicSetBuilder {
     }
   }
 
-  /** Scene 1: Expansive sunlit Badlands canyon valley with terracotta mesas & bounce wall. */
+  /** Scene 1: Cozy oak starter cabin in a golden-hour meadow with rolling hills and oak trees. */
   public static void buildCanyonBankStage(final ServerLevel level, final BlockPos o) {
     clearStage(level, o);
-    buildRollingTerrain(level, o, 14, Blocks.RED_SAND, Blocks.TERRACOTTA, 11.0);
-    // Smooth sandstone courtyard floor
-    fill(level, o, -12, 0, -4, 10, 0, 22, Blocks.SMOOTH_SANDSTONE);
-    // Dramatic right-side canyon bounce wall (x = +6)
-    fill(level, o, 6, 1, -4, 11, 9, 24, Blocks.TERRACOTTA);
-    fill(level, o, 6, 1, 2, 6, 6, 18, Blocks.POLISHED_BLACKSTONE_BRICKS);
-    fill(level, o, 6, 7, 2, 6, 7, 18, Blocks.GOLD_BLOCK);
-    // Cover pillar in front of the ranger so the bank-shot curves around cover
-    fill(level, o, -1, 1, 6, 1, 5, 7, Blocks.STONE_BRICKS);
-    fill(level, o, -1, 6, 6, 1, 6, 7, Blocks.SOUL_LANTERN);
-    for (int z = 2; z <= 18; z += 4) {
-      level.setBlock(o.offset(5, 1, z), Blocks.LANTERN.defaultBlockState(), 2);
+    buildRollingTerrain(level, o, 14, Blocks.GRASS_BLOCK, Blocks.DIRT, 7.0);
+    // Scattered oak trees framing the meadow horizon
+    final int[][] oaks = {
+      {-16, 4}, {-14, 18}, {-6, 26}, {8, 25}, {15, 16}, {16, 2}, {-12, -10}, {12, -10}
+    };
+    for (final int[] oc : oaks) {
+      placeTree(level, o.offset(oc[0], 1, oc[1]), Blocks.OAK_LOG, Blocks.OAK_LEAVES, 6);
     }
+    // Dirt path leading from the front porch out into the meadow
+    fill(level, o, -1, 0, 2, 1, 0, 18, Blocks.DIRT_PATH);
+    // Cozy oak & cobblestone starter house behind the player (z = -6..0, x = -4..4)
+    fill(level, o, -4, 1, -6, 4, 1, 0, Blocks.COBBLESTONE);
+    fill(level, o, -4, 2, -6, 4, 4, 0, Blocks.OAK_PLANKS);
+    fill(level, o, -3, 1, -5, 3, 4, -1, Blocks.AIR);
+    // Corner oak log pillars
+    for (final int cx : new int[] {-4, 4}) {
+      for (final int cz : new int[] {-6, 0}) {
+        fill(level, o, cx, 1, cz, cx, 5, cz, Blocks.OAK_LOG);
+      }
+    }
+    // Front doorway & warm glass windows
+    fill(level, o, 0, 1, 0, 0, 2, 0, Blocks.AIR);
+    fill(level, o, -2, 2, 0, -2, 3, 0, Blocks.GLASS);
+    fill(level, o, 2, 2, 0, 2, 3, 0, Blocks.GLASS);
+    // Pitched spruce/oak roof
+    fill(level, o, -5, 5, -7, 5, 5, 1, Blocks.SPRUCE_PLANKS);
+    fill(level, o, -4, 6, -6, 4, 6, 0, Blocks.SPRUCE_PLANKS);
+    fill(level, o, -3, 7, -5, 3, 7, -1, Blocks.SPRUCE_PLANKS);
+    // Warm porch lanterns & wooden yard fence
+    level.setBlock(o.offset(-1, 3, 1), Blocks.LANTERN.defaultBlockState(), 2);
+    level.setBlock(o.offset(1, 3, 1), Blocks.LANTERN.defaultBlockState(), 2);
+    fill(level, o, -7, 1, 2, -3, 1, 2, Blocks.OAK_FENCE);
+    fill(level, o, 3, 1, 2, 7, 1, 2, Blocks.OAK_FENCE);
+    level.setBlock(o.offset(-7, 2, 2), Blocks.TORCH.defaultBlockState(), 2);
+    level.setBlock(o.offset(7, 2, 2), Blocks.TORCH.defaultBlockState(), 2);
   }
 
   /** Scene 2: Overgrown Jungle Temple embedded inside a lush jungle forest clearing. */

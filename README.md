@@ -26,9 +26,9 @@ Throw a boomerang down a cave, knock back a creeper, and catch it right back in 
 |---|---|
 | ![Jade Chakram Ricochet Blink](media/gifs/ricochet_blink.gif) | ![Jade vs Aether Duel](media/gifs/clash_of_rings.gif) |
 
-| The Bank Shot (*Wooden & Starbound*) | Fire & Ice (*Cinderwing & Glacier*) |
+| Early-Game Boomerangs (*Wooden & Starbound*) | Fire & Ice (*Cinderwing & Glacier*) |
 |---|---|
-| ![Canyon Wall Bank Shot](media/gifs/bank_shot.gif) | ![Fire and Ice Bridge Ambush](media/gifs/fire_and_ice.gif) |
+| ![Starter Cabin Boomerang Defense](media/gifs/bank_shot.gif) | ![Fire and Ice Bridge Ambush](media/gifs/fire_and_ice.gif) |
 
 ## Weapons & features (`v0.8` beta)
 
