@@ -29,7 +29,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InterpolationHandler;
-import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -72,6 +71,7 @@ public class BoomerangEntity extends Entity {
   private static final int MAX_RICOCHET_LEVEL = 16;
   private static final int MAX_BOUNCE_SUBSTEPS = 3;
   private static final int CATCH_GLIDE_TICKS = 2;
+  private static final int INTERPOLATION_STEPS = 2;
   private static final int MAX_BURST_VFX_TICKS = 28;
   private static final double EXPANDED_RENDER_DISTANCE_SQR = 128.0 * 128.0;
 
@@ -94,6 +94,8 @@ public class BoomerangEntity extends Entity {
   @Nullable private State flightState;
   @Nullable private BoomerangStats effectiveStats;
   private final Map<UUID, Integer> lastHitTickByMob = new HashMap<>();
+  private final InterpolationHandler interpolation =
+      new InterpolationHandler(this, INTERPOLATION_STEPS);
 
   public BoomerangEntity(final EntityType<? extends BoomerangEntity> type, final Level level) {
     super(type, level);
@@ -247,9 +249,8 @@ public class BoomerangEntity extends Entity {
   }
 
   @Override
-  protected InterpolationHandler createInterpolationHandler() {
-    // 2-step linear interpolation absorbs client/server thread jitter for silky 60/120+ FPS flight.
-    return LinearInterpolationHandler.create(this, 2);
+  public InterpolationHandler getInterpolation() {
+    return interpolation;
   }
 
   @Override
@@ -264,12 +265,13 @@ public class BoomerangEntity extends Entity {
   public void tick() {
     super.tick();
     if (!(level() instanceof ServerLevel serverLevel)) {
+      // Vanilla does not step the handler for plain entities, so drive it here once per tick.
+      interpolation.interpolate();
       // Anchor the burst VFX at the exact detonation spot so it stays grounded while the disc
       // returns.
       if (isExpanded() && clientBurstOrigin == null) {
         clientBurstOrigin = position();
       }
-      // Entity.commonTick() drives LinearInterpolationHandler + xOld/yOld/zOld smoothly on client.
       clientTickEffect.accept(this);
       return;
     }

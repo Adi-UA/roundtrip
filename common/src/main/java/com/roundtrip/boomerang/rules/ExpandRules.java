@@ -354,7 +354,7 @@ public final class ExpandRules {
         if (dist > 0.25) {
           final Vec3 pull = toCenter.scale(VORTEX_PULL_SPEED / dist);
           target.setDeltaMovement(pull.x, Math.max(0.24, pull.y + 0.18), pull.z);
-          target.syncVelocity = true;
+          target.hurtMarked = true;
         }
         target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, VORTEX_SLOWNESS_TICKS, 1));
         target.clearFire();
