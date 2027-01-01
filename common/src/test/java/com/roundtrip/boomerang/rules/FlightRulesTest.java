@@ -45,15 +45,24 @@ final class FlightRulesTest {
   }
 
   @Test
-  void transitionsToReturningAtMaxRange() {
-    final BoomerangStats stats = standardStats();
+  void easesSpeedDownNearApexAndTransitionsToReturningAtMaxRange() {
+    final BoomerangStats stats = standardStats(); // maxRange = 6.0, launchSpeed = 2.0
     State state = FlightRules.launch(ORIGIN, new Vec3(1.0, 0.0, 0.0), stats);
 
+    // Tick 1: 2.0 / 6.0 (33%) -> full speed.
     state = FlightRules.step(state, ORIGIN, stats);
     assertEquals(Phase.OUTBOUND, state.phase());
+    assertEquals(2.0, state.velocity().length(), EPSILON);
+
+    // Tick 2: 4.0 / 6.0 (66.7%) -> enters apex ease-out deceleration.
     state = FlightRules.step(state, ORIGIN, stats);
     assertEquals(Phase.OUTBOUND, state.phase());
-    state = FlightRules.step(state, ORIGIN, stats);
+    assertTrue(state.velocity().length() < 2.0, "speed should ease down approaching max range");
+
+    // Continue stepping until maxRange is reached.
+    for (int i = 0; i < 6 && state.phase() == Phase.OUTBOUND; i++) {
+      state = FlightRules.step(state, ORIGIN, stats);
+    }
     assertEquals(Phase.RETURNING, state.phase());
   }
 
@@ -83,7 +92,7 @@ final class FlightRulesTest {
   }
 
   @Test
-  void standardBoomerangReturnsImmediatelyOnBlockHit() {
+  void standardBoomerangReboundsOffBlockAndReturns() {
     final BoomerangStats stats = standardStats();
     final State launched = FlightRules.launch(ORIGIN, new Vec3(1.0, 0.0, 0.0), stats);
 
@@ -91,6 +100,7 @@ final class FlightRulesTest {
 
     assertEquals(Phase.RETURNING, afterWall.phase());
     assertEquals(0, afterWall.bounceCount());
+    assertTrue(afterWall.velocity().x() < 0.0, "terminal wall hit should rebound back off wall");
   }
 
   @Test
@@ -115,7 +125,7 @@ final class FlightRulesTest {
     assertEquals(0.0, state.velocity().y(), EPSILON);
     assertEquals(-diagSpeed, state.velocity().z(), EPSILON);
 
-    // Third block hit exceeds maxBounces (2) -> flips to returning.
+    // Third block hit exceeds maxBounces (2) -> rebounds and flips to returning.
     state = FlightRules.onBlockHit(state, new Vec3(1.0, 0.0, 0.0), stats);
     assertEquals(Phase.RETURNING, state.phase());
     assertEquals(2, state.bounceCount());
@@ -140,7 +150,7 @@ final class FlightRulesTest {
   }
 
   @Test
-  void returningBoomerangSteersSmoothlyTowardMovingThrower() {
+  void returningBoomerangCurvesSmoothlyTowardMovingThrowerWithoutOrbiting() {
     final BoomerangStats stats = standardStats(); // returnSpeed = 2.5
     final State returning =
         new State(
@@ -156,31 +166,35 @@ final class FlightRulesTest {
     final State tick1 = FlightRules.step(returning, ORIGIN, stats);
     assertFalse(tick1.caught());
     assertEquals(-2.5, tick1.velocity().x(), EPSILON);
-    assertEquals(0.0, tick1.velocity().y(), EPSILON);
-    assertEquals(0.0, tick1.velocity().z(), EPSILON);
     assertEquals(7.5, tick1.position().x(), EPSILON);
 
-    // Tick 2: thrower moves to (7.5, 64, 10) -> velocity smoothly curves toward +Z without
-    // snapping.
+    // Tick 2: thrower moves to (7.5, 64, 10) -> radial acceleration pulls +Z while damping -X.
     final State tick2 = FlightRules.step(tick1, new Vec3(7.5, 64.0, 10.0), stats);
     assertFalse(tick2.caught());
-    assertTrue(tick2.velocity().z() > 0.0, "velocity should bend toward moved thrower (+Z)");
-    assertTrue(tick2.velocity().x() < 0.0, "smooth curve retains part of prior -X momentum");
+    assertTrue(tick2.velocity().z() > 0.0, "radial acceleration should pull toward moved thrower");
+    assertTrue(
+        tick2.velocity().x() < 0.0, "lateral damping preserves smooth curve instead of snap");
     assertTrue(tick2.velocity().length() <= stats.returnSpeed() + EPSILON);
   }
 
   @Test
-  void returningBoomerangCatchesWhenWithinCatchRange() {
-    final BoomerangStats stats = standardStats(); // returnSpeed = 2.5, catchRadius = 1.25 -> 3.75
-    final State nearby =
+  void returningBoomerangCatchesAlongSweptPathWithoutEarlyVanish() {
+    final BoomerangStats stats = standardStats(); // returnSpeed = 2.5, catchRadius = 1.25
+    // Starting 4.5 blocks away should NOT vanish early on a single 2.5-block step.
+    final State farReturning =
         new State(
-            new Vec3(3.0, 64.0, 0.0), new Vec3(-2.5, 0.0, 0.0), Phase.RETURNING, 8.0, 0, 0, false);
+            new Vec3(4.5, 64.0, 0.0), new Vec3(-2.5, 0.0, 0.0), Phase.RETURNING, 8.0, 0, 0, false);
+    final State stillFlying = FlightRules.step(farReturning, ORIGIN, stats);
+    assertFalse(stillFlying.caught());
 
-    final State caught = FlightRules.step(nearby, ORIGIN, stats);
-
+    // Passing directly through ORIGIN (from +1.5 to -1.0) catches via swept segment check.
+    final State crossing =
+        new State(
+            new Vec3(1.5, 64.0, 0.0), new Vec3(-2.5, 0.0, 0.0), Phase.RETURNING, 8.0, 0, 0, false);
+    final State caught = FlightRules.step(crossing, ORIGIN, stats);
     assertTrue(caught.caught());
     assertEquals(ORIGIN, caught.position());
-    assertEquals(new Vec3(0.0, 0.0, 0.0), caught.velocity());
+    assertEquals(Vec3.ZERO, caught.velocity());
   }
 
   @Test
