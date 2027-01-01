@@ -4,10 +4,12 @@ import com.roundtrip.boomerang.rules.CatchRules;
 import com.roundtrip.registry.ModSounds;
 import java.util.Objects;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -43,31 +45,36 @@ public class BoomerangItem extends Item {
           hand == InteractionHand.OFF_HAND
               ? CatchRules.OFFHAND_SLOT
               : player.getInventory().getSelectedSlot();
+      final boolean shouldReturnItem = !player.hasInfiniteMaterials();
 
       final ItemStack thrownCopy = held.copyWithCount(1);
-      if (stats.isDurable() && !player.hasInfiniteMaterials()) {
-        thrownCopy.hurtAndBreak(1, serverLevel, null, ignored -> {});
+      if (stats.isDurable() && shouldReturnItem) {
+        final ServerPlayer serverPlayer = player instanceof ServerPlayer sp ? sp : null;
+        final EquipmentSlot slot =
+            hand == InteractionHand.OFF_HAND ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+        thrownCopy.hurtAndBreak(
+            1, serverLevel, serverPlayer, broken -> player.onEquippedItemBroken(broken, slot));
+      }
+
+      if (shouldReturnItem) {
+        held.shrink(1);
       }
 
       if (!thrownCopy.isEmpty()) {
         final BoomerangEntity entity =
-            BoomerangEntity.launch(serverLevel, player, thrownCopy, stats, sourceSlot);
+            BoomerangEntity.launch(
+                serverLevel, player, thrownCopy, stats, sourceSlot, shouldReturnItem);
         serverLevel.addFreshEntity(entity);
+        serverLevel.playSound(
+            null,
+            player.getX(),
+            player.getY(),
+            player.getZ(),
+            ModSounds.BOOMERANG_THROW,
+            SoundSource.PLAYERS,
+            0.7F,
+            0.95F + serverLevel.getRandom().nextFloat() * 0.2F);
       }
-
-      if (!player.hasInfiniteMaterials()) {
-        held.shrink(1);
-      }
-
-      serverLevel.playSound(
-          null,
-          player.getX(),
-          player.getY(),
-          player.getZ(),
-          ModSounds.BOOMERANG_THROW,
-          SoundSource.PLAYERS,
-          0.7F,
-          0.95F + serverLevel.getRandom().nextFloat() * 0.2F);
     }
 
     if (stats.isStackable()) {

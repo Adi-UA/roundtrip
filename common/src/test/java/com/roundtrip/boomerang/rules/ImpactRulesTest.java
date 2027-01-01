@@ -24,6 +24,11 @@ final class ImpactRulesTest {
   @Test
   void effectiveDamageRejectsInvalidInputs() {
     assertThrows(IllegalArgumentException.class, () -> ImpactRules.effectiveDamage(0.0F, 100, 0));
+    assertThrows(
+        IllegalArgumentException.class, () -> ImpactRules.effectiveDamage(Float.NaN, 100, 0));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> ImpactRules.effectiveDamage(Float.POSITIVE_INFINITY, 100, 0));
     assertThrows(IllegalArgumentException.class, () -> ImpactRules.effectiveDamage(5.0F, 0, 0));
     assertThrows(IllegalArgumentException.class, () -> ImpactRules.effectiveDamage(5.0F, 100, -1));
   }

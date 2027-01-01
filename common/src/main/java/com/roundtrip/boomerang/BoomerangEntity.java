@@ -45,13 +45,17 @@ public class BoomerangEntity extends Entity {
   private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK =
       SynchedEntityData.defineId(BoomerangEntity.class, EntityDataSerializers.ITEM_STACK);
 
+  private static final double LAUNCH_EYE_OFFSET_Y = 0.15;
+  private static final double RETURN_HAND_OFFSET_Y = 0.35;
   private static final double SAFETY_TETHER_BLOCKS = 64.0;
   private static final double WINDTHROW_RANGE_PER_LEVEL = 0.20;
   private static final double WINDTHROW_SPEED_PER_LEVEL = 0.12;
   private static final double ENTITY_HIT_INFLATE = 0.35;
+  private static final double MIN_OUTBOUND_SPEED_SQR = 1e-9;
 
   @Nullable private UUID ownerId;
   private int preferredSlot = CatchRules.NO_PREFERRED_SLOT;
+  private boolean returnItem = true;
   @Nullable private State flightState;
   @Nullable private BoomerangStats effectiveStats;
   private final Map<UUID, Integer> lastHitTickByMob = new HashMap<>();
@@ -66,9 +70,10 @@ public class BoomerangEntity extends Entity {
       final Player thrower,
       final ItemStack weaponStack,
       final BoomerangStats baseStats,
-      final int preferredSlot) {
+      final int preferredSlot,
+      final boolean returnItem) {
     final BoomerangEntity entity = new BoomerangEntity(ModEntities.BOOMERANG, level);
-    final Vec3 origin = thrower.getEyePosition().subtract(0.0, 0.15, 0.0);
+    final Vec3 origin = thrower.getEyePosition().subtract(0.0, LAUNCH_EYE_OFFSET_Y, 0.0);
     final Vec3 look = thrower.getLookAngle();
     final BoomerangStats tuned = applyWorldAndEnchantmentModifiers(level, weaponStack, baseStats);
 
@@ -76,6 +81,7 @@ public class BoomerangEntity extends Entity {
     entity.entityData.set(DATA_ITEM_STACK, weaponStack.copyWithCount(1));
     entity.ownerId = thrower.getUUID();
     entity.preferredSlot = preferredSlot;
+    entity.returnItem = returnItem;
     entity.effectiveStats = tuned;
     entity.flightState = FlightRules.launch(toPure(origin), toPure(look), tuned);
     entity.setDeltaMovement(toMc(entity.flightState.velocity()));
@@ -96,14 +102,30 @@ public class BoomerangEntity extends Entity {
   public void tick() {
     super.tick();
     if (!(level() instanceof ServerLevel serverLevel)) {
-      // Client smoothly interpolates position along synced velocity for crisp spinning visuals.
       setPos(position().add(getDeltaMovement()));
       return;
     }
 
     ensureInitialized(serverLevel);
+    if (ownerId == null) {
+      dropIfReturnable(serverLevel);
+      discard();
+      return;
+    }
+
     final Player owner = resolveOwner(serverLevel);
-    if (handleMissingOrUnsafeOwner(serverLevel, owner)) {
+    // Thrower logged out while chunk stayed loaded: wait safely for reconnect instead of dropping.
+    if (owner == null) {
+      return;
+    }
+    if (!owner.isAlive()) {
+      dropIfReturnable(serverLevel);
+      discard();
+      return;
+    }
+    if (isOwnerOutOfReach(serverLevel, owner)) {
+      returnIfReturnable(owner);
+      discard();
       return;
     }
 
@@ -112,7 +134,7 @@ public class BoomerangEntity extends Entity {
       handleOutboundBlockCollision(serverLevel, prevPos);
     }
 
-    final Vec3 handTarget = owner.getEyePosition().subtract(0.0, 0.35, 0.0);
+    final Vec3 handTarget = owner.getEyePosition().subtract(0.0, RETURN_HAND_OFFSET_Y, 0.0);
     flightState = FlightRules.step(flightState, toPure(handTarget), effectiveStats);
     final Vec3 nextPos = toMc(flightState.position());
 
@@ -121,7 +143,7 @@ public class BoomerangEntity extends Entity {
     setDeltaMovement(toMc(flightState.velocity()));
 
     if (flightState.caught()) {
-      CatchRules.returnToPlayer(owner, renderedItem(), preferredSlot);
+      returnIfReturnable(owner);
       discard();
     }
   }
@@ -139,16 +161,19 @@ public class BoomerangEntity extends Entity {
         .ifPresent(stack -> this.entityData.set(DATA_ITEM_STACK, stack));
     this.ownerId = input.read("Owner", UUIDUtil.CODEC).orElse(null);
     this.preferredSlot = input.getIntOr("PreferredSlot", CatchRules.NO_PREFERRED_SLOT);
+    this.returnItem = input.getBooleanOr("ReturnItem", true);
 
-    final boolean returning = input.getBooleanOr("Returning", true);
+    final boolean savedReturning = input.getBooleanOr("Returning", true);
+    final Vec3 savedMotion = getDeltaMovement();
+    final boolean forceReturn = savedReturning || savedMotion.lengthSqr() < MIN_OUTBOUND_SPEED_SQR;
     final double distance = input.getDoubleOr("Distance", 0.0);
     final int bounces = input.getIntOr("Bounces", 0);
     final int mobHits = input.getIntOr("MobHits", 0);
     this.flightState =
         new State(
             toPure(position()),
-            toPure(getDeltaMovement()),
-            returning ? Phase.RETURNING : Phase.OUTBOUND,
+            toPure(savedMotion),
+            forceReturn ? Phase.RETURNING : Phase.OUTBOUND,
             distance,
             bounces,
             mobHits,
@@ -162,6 +187,7 @@ public class BoomerangEntity extends Entity {
       output.store("Owner", UUIDUtil.CODEC, ownerId);
     }
     output.putInt("PreferredSlot", preferredSlot);
+    output.putBoolean("ReturnItem", returnItem);
     if (flightState != null) {
       output.putBoolean("Returning", flightState.phase() == Phase.RETURNING);
       output.putDouble("Distance", flightState.distanceTraveled());
@@ -188,9 +214,6 @@ public class BoomerangEntity extends Entity {
 
   @Nullable
   private Player resolveOwner(final ServerLevel level) {
-    if (ownerId == null) {
-      return null;
-    }
     final Player inLevel = level.getPlayerByUUID(ownerId);
     if (inLevel != null) {
       return inLevel;
@@ -198,22 +221,20 @@ public class BoomerangEntity extends Entity {
     return level.getServer().getPlayerList().getPlayer(ownerId);
   }
 
-  private boolean handleMissingOrUnsafeOwner(
-      final ServerLevel level, @Nullable final Player owner) {
-    if (owner == null || !owner.isAlive()) {
-      CatchRules.dropAt(level, position(), renderedItem());
-      discard();
-      return true;
-    }
-    final boolean differentDimension = owner.level() != level;
-    final boolean beyondTether =
-        !differentDimension && owner.position().distanceTo(position()) > SAFETY_TETHER_BLOCKS;
-    if (differentDimension || beyondTether) {
+  private boolean isOwnerOutOfReach(final ServerLevel level, final Player owner) {
+    return owner.level() != level || owner.position().distanceTo(position()) > SAFETY_TETHER_BLOCKS;
+  }
+
+  private void returnIfReturnable(final Player owner) {
+    if (returnItem) {
       CatchRules.returnToPlayer(owner, renderedItem(), preferredSlot);
-      discard();
-      return true;
     }
-    return false;
+  }
+
+  private void dropIfReturnable(final ServerLevel level) {
+    if (returnItem) {
+      CatchRules.dropAt(level, position(), renderedItem());
+    }
   }
 
   private void handleOutboundBlockCollision(final ServerLevel level, final Vec3 from) {

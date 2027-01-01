@@ -151,11 +151,10 @@ public final class ImpactRules {
           target.igniteForSeconds(
               FIRE_SECONDS_BASE + fireAspectLevel * FIRE_ASPECT_SECONDS_PER_LEVEL);
       case POISON -> target.addEffect(new MobEffectInstance(MobEffects.POISON, POISON_TICKS, 0));
-      case NONE -> {
-        if (fireAspectLevel > 0) {
-          target.igniteForSeconds(fireAspectLevel * FIRE_ASPECT_SECONDS_PER_LEVEL);
-        }
-      }
+      case NONE -> {}
+    }
+    if (effect != BoomerangStats.HitEffect.FIRE && fireAspectLevel > 0) {
+      target.igniteForSeconds(fireAspectLevel * FIRE_ASPECT_SECONDS_PER_LEVEL);
     }
   }
 }

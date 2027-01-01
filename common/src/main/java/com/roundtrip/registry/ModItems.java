@@ -58,6 +58,8 @@ public final class ModItems {
           new BoomerangStats(1.75, 2.15, 25.0, 10.0F, 0.60F, 3, 0, 5, 0, HitEffect.NONE),
           new Item.Properties().rarity(Rarity.EPIC));
 
+  private static final int BOOMERANG_ENCHANTABILITY = 14;
+
   private ModItems() {}
 
   public static void register() {}
@@ -66,7 +68,7 @@ public final class ModItems {
       final String path, final BoomerangStats stats, final Item.Properties baseProperties) {
     final Item.Properties configured =
         stats.isDurable()
-            ? baseProperties.durability(stats.durability()).enchantable(14)
+            ? baseProperties.durability(stats.durability()).enchantable(BOOMERANG_ENCHANTABILITY)
             : baseProperties.stacksTo(stats.maxStackSize());
     return register(path, props -> new BoomerangItem(stats, props), configured);
   }

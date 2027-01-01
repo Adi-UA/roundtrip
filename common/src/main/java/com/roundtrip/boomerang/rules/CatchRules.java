@@ -86,12 +86,7 @@ public final class CatchRules {
         player.setItemInHand(InteractionHand.OFF_HAND, toReturn);
         return true;
       }
-      if (ItemStack.isSameItemSameComponents(offhand, toReturn)
-          && canMergeInto(offhand.getCount(), toReturn.getCount(), offhand.getMaxStackSize())) {
-        offhand.grow(toReturn.getCount());
-        return true;
-      }
-      return false;
+      return tryMerge(offhand, toReturn);
     }
 
     final Inventory inventory = player.getInventory();
@@ -103,11 +98,15 @@ public final class CatchRules {
       inventory.setItem(preferredSlot, toReturn);
       return true;
     }
-    if (ItemStack.isSameItemSameComponents(existing, toReturn)
-        && canMergeInto(existing.getCount(), toReturn.getCount(), existing.getMaxStackSize())) {
-      existing.grow(toReturn.getCount());
-      return true;
+    return tryMerge(existing, toReturn);
+  }
+
+  private static boolean tryMerge(final ItemStack existing, final ItemStack incoming) {
+    if (!ItemStack.isSameItemSameComponents(existing, incoming)
+        || !canMergeInto(existing.getCount(), incoming.getCount(), existing.getMaxStackSize())) {
+      return false;
     }
-    return false;
+    existing.grow(incoming.getCount());
+    return true;
   }
 }
