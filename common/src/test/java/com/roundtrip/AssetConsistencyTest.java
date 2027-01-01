@@ -11,8 +11,10 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
@@ -120,6 +122,18 @@ final class AssetConsistencyTest {
     final int cornerAlpha = (image.getRGB(0, 0) >>> 24) & 0xFF;
     assertEquals(
         0, cornerAlpha, "Top-left corner should be transparent (no opaque box): " + weapon);
+    final Set<Integer> opaqueColors = new HashSet<>();
+    for (int y = 0; y < image.getHeight(); y++) {
+      for (int x = 0; x < image.getWidth(); x++) {
+        final int argb = image.getRGB(x, y);
+        if (((argb >>> 24) & 0xFF) >= 128) {
+          opaqueColors.add(argb & 0xFFFFFF);
+        }
+      }
+    }
+    assertTrue(
+        opaqueColors.size() <= 16,
+        "Sprite has too many colors (" + opaqueColors.size() + ") for crisp pixel art: " + weapon);
   }
 
   private static JsonObject readJson(final Path path) throws IOException {
