@@ -42,7 +42,7 @@ I'm primarily building Roundtrip for our private server, so it's tuned around ho
 
 ## In action (`v0.8` beta)
 
-*All clips are captured in real Minecraft 26.3 gameplay with **Sodium**, **Iris** (*Complementary Reimagined*), **3D Skin Layers**, **Not Enough Animations**, and **Hold My Items**.*
+*All clips are staged scenes recorded inside Minecraft 26.3 with the real mod. They use **Sodium**, **Iris** (*Complementary Reimagined*), **3D Skin Layers**, and [**Custom Player Animations**](https://modrinth.com/mod/cpa) by RazorPlay01 (CC BY-NC-SA 4.0) for the fighter movement. Roundtrip does not include these mods.*
 
 | Solar Burst (*Aether Disc*) | Tidal Vortex (*Tideglass Disc*) |
 |---|---|
