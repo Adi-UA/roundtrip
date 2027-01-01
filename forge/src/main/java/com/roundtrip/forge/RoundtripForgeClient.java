@@ -26,8 +26,9 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 public final class RoundtripForgeClient {
   private RoundtripForgeClient() {}
 
+  // Client tick events fire on the Forge bus rather than the mod lifecycle bus.
   @SubscribeEvent
-  public static void setUp(final FMLClientSetupEvent event) {
+  public static void listenForTicks(final FMLClientSetupEvent event) {
     MinecraftForge.EVENT_BUS.addListener(RoundtripForgeClient::onClientTick);
   }
 

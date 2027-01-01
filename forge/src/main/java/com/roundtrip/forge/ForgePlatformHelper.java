@@ -12,6 +12,11 @@ import net.minecraftforge.fml.loading.FMLLoader;
 
 /** Forge implementation of {@link PlatformHelper}. */
 public final class ForgePlatformHelper implements PlatformHelper {
+  // Created once so Forge enum extension never registers duplicate ROUNDTRIP_BOOMERANG constants.
+  private static final EnchantmentCategory BOOMERANG_CATEGORY =
+      EnchantmentCategory.create(
+          "ROUNDTRIP_BOOMERANG", item -> item instanceof DurableBoomerangItem);
+
   @Override
   public String loaderName() {
     return "forge";
@@ -34,8 +39,7 @@ public final class ForgePlatformHelper implements PlatformHelper {
 
   @Override
   public EnchantmentCategory boomerangEnchantmentCategory() {
-    return EnchantmentCategory.create(
-        "ROUNDTRIP_BOOMERANG", item -> item instanceof DurableBoomerangItem);
+    return BOOMERANG_CATEGORY;
   }
 
   @Override
