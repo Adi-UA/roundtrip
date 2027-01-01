@@ -13,13 +13,12 @@ import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -37,8 +36,8 @@ public final class BoomerangGameTests {
 
   private BoomerangGameTests() {}
 
-  public static Map<Identifier, Consumer<GameTestHelper>> tests() {
-    final Map<Identifier, Consumer<GameTestHelper>> map = new LinkedHashMap<>();
+  public static Map<ResourceLocation, Consumer<GameTestHelper>> tests() {
+    final Map<ResourceLocation, Consumer<GameTestHelper>> map = new LinkedHashMap<>();
     map.put(id("items_and_guide_book_registered"), BoomerangGameTests::itemsAndGuideBookRegistered);
     map.put(id("all_recipes_loaded_on_server"), BoomerangGameTests::allRecipesLoadedOnServer);
     map.put(
@@ -58,6 +57,7 @@ public final class BoomerangGameTests {
         BoomerangGameTests::dualWieldThrowsAndSpecialPriority);
     map.put(
         id("gamerules_have_expected_defaults"), BoomerangGameTests::gamerulesHaveExpectedDefaults);
+    map.put(id("gamerules_stay_within_bounds"), BoomerangGameTests::gamerulesStayWithinBounds);
     map.put(
         id("wooden_boomerang_throws_and_returns"),
         BoomerangGameTests::woodenBoomerangThrowsAndReturns);
@@ -71,8 +71,8 @@ public final class BoomerangGameTests {
     return map;
   }
 
-  private static Identifier id(final String name) {
-    return Identifier.fromNamespaceAndPath(NAMESPACE, name);
+  private static ResourceLocation id(final String name) {
+    return ResourceLocation.fromNamespaceAndPath(NAMESPACE, name);
   }
 
   private static void itemsAndGuideBookRegistered(final GameTestHelper helper) {
@@ -101,11 +101,11 @@ public final class BoomerangGameTests {
             "thorn_chakram",
             "prismarine_disc",
             "light_disc");
-    final var recipes = helper.getLevel().recipeAccess();
+    final var recipes = helper.getLevel().getRecipeManager();
     for (final String weaponId : weaponIds) {
-      final var key = ResourceKey.create(Registries.RECIPE, Roundtrip.id(weaponId));
       helper.assertTrue(
-          recipes.byKey(key).isPresent(), "Recipe failed to load on server: " + weaponId);
+          recipes.byKey(Roundtrip.id(weaponId)).isPresent(),
+          "Recipe failed to load on server: " + weaponId);
     }
     helper.succeed();
   }
@@ -116,10 +116,10 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 1));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 5));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 5));
     final float initialHealth = target.getHealth();
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -148,10 +148,10 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.PRISMARINE_DISC, 1));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 5));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 5));
     final float initialHealth = target.getHealth();
 
     ModItems.PRISMARINE_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -178,7 +178,7 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(1);
+    player.getInventory().selected = 1;
     player.getInventory().setItem(1, new ItemStack(ModItems.THORN_CHAKRAM));
 
     ModItems.THORN_CHAKRAM.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -226,10 +226,26 @@ public final class BoomerangGameTests {
   }
 
   private static void gamerulesHaveExpectedDefaults(final GameTestHelper helper) {
-    final var rules = helper.getLevel().getGameRules();
-    helper.assertValueEqual(rules.get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT), 100, "damage %");
-    helper.assertValueEqual(rules.get(ModGameRules.RANGE_MULTIPLIER_PERCENT), 100, "range %");
-    helper.assertValueEqual(rules.get(ModGameRules.MAX_BOUNCE_CAP), 8, "bounce cap");
+    final ServerLevel level = helper.getLevel();
+    helper.assertValueEqual(ModGameRules.DAMAGE_MULTIPLIER_PERCENT.get(level), 100, "damage %");
+    helper.assertValueEqual(ModGameRules.RANGE_MULTIPLIER_PERCENT.get(level), 100, "range %");
+    helper.assertValueEqual(ModGameRules.MAX_BOUNCE_CAP.get(level), 8, "bounce cap");
+    helper.succeed();
+  }
+
+  private static void gamerulesStayWithinBounds(final GameTestHelper helper) {
+    final ServerLevel level = helper.getLevel();
+    final var damageRule =
+        level.getGameRules().getRule(ModGameRules.DAMAGE_MULTIPLIER_PERCENT.key());
+
+    damageRule.set(0, level.getServer());
+    final int lowest = damageRule.get();
+    damageRule.set(9999, level.getServer());
+    final int highest = damageRule.get();
+    damageRule.set(100, level.getServer());
+
+    helper.assertValueEqual(lowest, 10, "damage % below the minimum");
+    helper.assertValueEqual(highest, 500, "damage % above the maximum");
     helper.succeed();
   }
 
@@ -239,13 +255,13 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(2);
+    player.getInventory().selected = 2;
     player.getInventory().setItem(2, new ItemStack(ModItems.WOODEN_BOOMERANG));
 
     ModItems.WOODEN_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
     helper.assertTrue(player.getInventory().getItem(2).isEmpty(), "slot 2 emptied on throw");
     helper.assertTrue(
-        player.getCooldowns().isOnCooldown(new ItemStack(ModItems.WOODEN_BOOMERANG)),
+        player.getCooldowns().isOnCooldown(ModItems.WOODEN_BOOMERANG),
         "throw cooldown must apply even when throwing a 1-count boomerang");
     helper.assertTrue(!nearbyBoomerangs(helper, start).isEmpty(), "boomerang entity spawned");
 
@@ -262,7 +278,7 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 5));
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -291,7 +307,7 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(-30.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(1);
+    player.getInventory().selected = 1;
     player.getInventory().setItem(1, new ItemStack(ModItems.LIGHT_DISC, 1));
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -321,7 +337,7 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(-20.0F);
     player.setXRot(35.0F); // Aim sharply down into the wall-floor corner.
-    player.getInventory().setSelectedSlot(1);
+    player.getInventory().selected = 1;
     player.getInventory().setItem(1, new ItemStack(ModItems.LIGHT_DISC, 1));
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -345,10 +361,10 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F); // faces +Z
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.ICE_BOOMERANG));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 6));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 6));
     final float initialHealth = target.getHealth();
 
     ModItems.ICE_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -358,7 +374,7 @@ public final class BoomerangGameTests {
           helper.assertTrue(
               target.getHealth() < initialHealth, "pig took damage from Ice Boomerang");
           helper.assertTrue(
-              target.hasEffect(MobEffects.SLOWNESS), "pig received frost slowness effect");
+              target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "pig received frost slowness effect");
         });
   }
 
@@ -368,7 +384,7 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 1));
     player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.THORN_CHAKRAM, 1));
 

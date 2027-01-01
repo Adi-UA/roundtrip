@@ -15,8 +15,8 @@ sourceSets {
 		runtimeClasspath += main.output
 	}
 	test {
-		compileClasspath += gametest.output
-		runtimeClasspath += gametest.output
+		compileClasspath += gametest.output + client.output
+		runtimeClasspath += gametest.output + client.output
 	}
 }
 

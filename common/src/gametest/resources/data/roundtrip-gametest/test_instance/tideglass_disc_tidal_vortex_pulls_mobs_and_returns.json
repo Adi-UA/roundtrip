@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:function",
-  "function": "roundtrip-gametest:tideglass_disc_tidal_vortex_pulls_mobs_and_returns",
-  "environment": "minecraft:default",
-  "structure": "roundtrip-gametest:empty",
-  "max_ticks": 160,
-  "sky_access": false,
-  "padding": 0
-}
