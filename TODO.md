@@ -1,16 +1,17 @@
 # TODO
 
-## Open now
+## Post-v1 / Next steps
 
-- [ ] Propose next OpenSpec change: Minecraft world integration (`BoomerangEntity`, `BoomerangItem`, `ImpactRules`, `CatchRules`, `ModItems`, `ModEntities`, and gamerules) + in-world GameTests.
-- [ ] Download verified CC0 sprite & sound packs into `art_source/` and log attribution in `CREDITS.md`.
-- [ ] Add client rendering (`BoomerangRenderer`, emissive glow, `BoomerangEffects` particles) and lore-friendly `GuideBookItem`.
+- [ ] Live playtest in Minecraft 26.3 (`./gradlew :fabric:runClient`, `:neoforge:runClient`, `:forge:runClient`) and tune feel/particles/sounds by eye.
+- [ ] Add NeoForge and Forge GameTest runners mirroring `RoundtripFabricGameTests`.
+- [ ] Set up GitHub remote, CI workflow (build + test + GameTest), and Modrinth / CurseForge publishing.
+- [ ] Optional compatibility polish (Jade tooltips, advancements tab, chest loot table injections).
 
-## Completed
+## Completed (v1)
 
-- [x] Scaffold MC 26.3 MultiLoader Gradle build (`common/`, `fabric/`, `neoforge/`, `forge/`) and empty entrypoints.
-- [x] Specify, implement, unit-test, review, and archive `boomerang-flight-core` (`BoomerangStats` + `FlightRules`).
-
-## Blockers
-
-- None.
+- [x] MultiLoader MC 26.3 scaffold (`common/`, `fabric/`, `neoforge/`, `forge/`) + Spotless + agent-agnostic skills.
+- [x] Pure-Java flight core (`BoomerangStats`, `FlightRules`) + JUnit tests + dual reviewer approval + archived spec.
+- [x] World integration (7 weapons, lore guidebook, `BoomerangItem`, `BoomerangEntity`, `ImpactRules`, `CatchRules`, gamerules, 3 loaders) + dual reviewer approval + archived spec.
+- [x] Client renderer (`BoomerangRenderer` with full-bright cave glow) & per-weapon `BoomerangEffects` particle trails + archived spec.
+- [x] Verified CC0 OpenGameArt 16×16 textures & OGG sounds + `art_source/` originals + `CREDITS.md` + recipes, models, enchantments, tags, lang.
+- [x] `AssetConsistencyTest` + in-world Fabric GameTests (all 6 passing) + full Fabric/NeoForge/Forge JAR builds.

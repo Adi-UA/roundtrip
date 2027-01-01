@@ -1,31 +1,48 @@
 # Roundtrip
 
-**Throwable boomerangs and spinning discs for Minecraft, inspired by Terraria.**
+**Throwable boomerangs and spinning discs for Minecraft 26.3, inspired by Terraria.**
 
-Throw a boomerang across a cave, knock back a creeper, and catch it right back in your hand — or stack a handful of spinning light discs to keep up a steady barrage. Roundtrip is built to feel at home next to vanilla weapons and work across Fabric, NeoForge, and Forge.
+Throw a boomerang down a cave, knock back a creeper, and catch it right back in your original hotbar slot — or stack 3 Prismarine Discs or 5 glowing Light Discs to juggle a steady barrage. Roundtrip ships for **Fabric**, **NeoForge**, and **Forge** from one shared `common/` codebase, with zero AI art and world gamerules for server/modpack tuning.
 
-> **Status:** Early design and planning. No playable build yet.
+## Weapons & features (v1)
+
+- **Durable boomerangs** (accept vanilla melee enchantments + **Windthrow** and **Ricochet**): **Wooden Boomerang**, **Enchanted Boomerang**, **Ice Boomerang**, **Flamarang**, and **Thorn Chakram** (4 wall bounces + poison).
+- **Resonant stackable discs** (unbreakable, unenchantable): **Prismarine Disc** (stacks to 3, 2 wall bounces) and **Light Disc** (stacks to 5, 3 wall bounces, luminous glow & light ribbon).
+- **Lore-friendly Roundtrip Guide:** 6-page translatable in-game book explaining every tier, why resonant discs never wear down, and server gamerules.
+- **Server & modpack gamerules:** `roundtrip:damage_multiplier_percent`, `roundtrip:range_multiplier_percent`, and `roundtrip:max_bounce_cap`.
+
+## Live playtest & build commands
+
+From the repository root (requires Java 21+ to launch Gradle; Gradle toolchain provisions Java 25 automatically):
+
+```bash
+# Launch a live Minecraft 26.3 client
+./gradlew :fabric:runClient
+./gradlew :neoforge:runClient
+./gradlew :forge:runClient
+
+# Run unit tests, in-world Fabric GameTests, formatting checks, and build all 3 loader JARs
+./gradlew :common:test :fabric:runGameTest :fabric:build :neoforge:build :forge:build spotlessCheck
+```
+
+Built JARs land in `fabric/build/libs/`, `neoforge/build/libs/`, and `forge/build/libs/`.
 
 ## Project docs
 
 - [Overview & Design](docs/overview/design.md) — plain-English look at what the mod does, why it exists, and how it is organized.
-- [Boomerangs & Flight Design](docs/boomerang/design.md) — how throwing, wall bounces, catching, and stackable discs work from first throw to edge cases.
-- [OpenSpec Plan](openspec/plans/roundtrip-v1.md) — settled v1 design decisions and roadmap.
-- [Asset Credits](CREDITS.md) — every third-party texture and sound, with artist credit and license.
-- [TODO](TODO.md) — current open items and blockers.
+- [Boomerangs & Flight Design](docs/boomerang/design.md) — throwing, wall ricochets, catching, stackable discs, and safety recovery.
+- [Visuals & Audio Design](docs/visuals/design.md) — spinning 3D render, full-bright cave glow, and per-weapon particle trails.
+- [Asset Credits](CREDITS.md) — every third-party CC0 texture and sound, with artist credit and source URL.
+- [TODO](TODO.md) — post-v1 roadmap items.
 
 ## Art policy (no AI art)
 
-Roundtrip does **not** use AI-generated art. Every sprite and sound comes from human artists under open licenses (such as CC0 or CC-BY) on platforms like itch.io and OpenGameArt, with only light resizing or palette tweaks so they fit Minecraft cleanly. Originals live in `art_source/` and every artist is credited in [CREDITS.md](CREDITS.md).
+Roundtrip uses **no AI-generated art**. Every sprite and sound comes from human artists under verified **CC0** licenses on OpenGameArt, with unmodified originals in `art_source/` and full artist attribution in [CREDITS.md](CREDITS.md), enhanced in-game with Minecraft particles and full-bright glow.
 
-## AI use
+## AI use & contributing
 
-Code, specs, and docs in this repository are developed with AI coding assistants (such as Claude Code, Gemini, and Codex) under human direction, review, and testing. Features are planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec), built in small, reviewable commits, and verified with automated tests and in-game playtesting.
-
-## Contributing
-
-Contributor instructions and agent-agnostic skills live in [AGENTS.md](AGENTS.md) and `.agents/skills/` so anyone — with or without an AI assistant — can follow the same design, spec, and commit standards.
+Code, specs, and docs in this repository are developed with AI coding assistants under human direction, design review, automated tests (JUnit + in-world GameTests), and live playtesting. Agent-agnostic rules and skills live in [AGENTS.md](AGENTS.md) and `.agents/skills/` so Claude Code, Gemini, and Codex contributors share the same high bar.
 
 ## License
 
-Code is MIT licensed; see [LICENSE](LICENSE). Third-party art and audio keep their own open licenses as listed in [CREDITS.md](CREDITS.md).
+Code is MIT licensed; see [LICENSE](LICENSE). Third-party art and audio keep their CC0 licenses as listed in [CREDITS.md](CREDITS.md).
