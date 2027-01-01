@@ -1,7 +1,7 @@
 # In-world tests for Roundtrip. Development only; never shipped.
 modLoader = "javafml"
 loaderVersion = "[4,)"
-license = "MIT"
+license = "Apache-2.0"
 
 [[mods]]
 modId = "roundtrip_gametest"
