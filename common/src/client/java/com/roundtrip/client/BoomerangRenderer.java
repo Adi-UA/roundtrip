@@ -141,8 +141,8 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
 
   @Override
   protected AABB getBoundingBoxForCulling(final BoomerangEntity entity, final float partialTicks) {
-    // Expand culling bounds generously while aurora curtains rise 20+ blocks above the disc.
-    final double inflate = entity.isExpanded() ? 22.0 : 1.5;
+    // Expand culling bounds generously while sunbeams and aurora ribbons span 30+ blocks of sky.
+    final double inflate = entity.isExpanded() ? 36.0 : 1.5;
     return super.getBoundingBoxForCulling(entity, partialTicks).inflate(inflate);
   }
 

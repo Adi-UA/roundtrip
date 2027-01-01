@@ -38,8 +38,8 @@ public final class ExpandRules {
   public static final int VORTEX_SLOWNESS_TICKS = 80;
   public static final int TIDAL_VORTEX_HOLD_TICKS = 8;
 
-  public static final double BLINK_ARRIVAL_RADIUS = 3.5;
-  public static final float BLINK_DAMAGE_MULTIPLIER = 0.65F;
+  public static final double BLINK_ARRIVAL_RADIUS = 2.2;
+  public static final float BLINK_DAMAGE_MULTIPLIER = 0.55F;
   public static final int BLINK_POISON_TICKS = 60;
 
   public static final long BURST_COOLDOWN_TICKS = 20L;
@@ -172,41 +172,36 @@ public final class ExpandRules {
       final BoomerangStats stats,
       final Vec3 fromPos,
       final Vec3 toPos) {
-    // Crisp local departure vanish ring right around the player's silhouette.
-    level.sendParticles(
-        ParticleTypes.SWEEP_ATTACK, fromPos.x, fromPos.y + 1.0, fromPos.z, 1, 0, 0, 0, 0);
-    final int vanishRingPoints = 12;
+    // Tight local departure vanish ring right around the player's silhouette.
+    final int vanishRingPoints = 8;
     for (int i = 0; i < vanishRingPoints; i++) {
       final double a = (Math.PI * 2.0 * i) / vanishRingPoints;
-      final double rx = Math.cos(a) * 0.75;
-      final double rz = Math.sin(a) * 0.75;
+      final double rx = Math.cos(a) * 0.50;
+      final double rz = Math.sin(a) * 0.50;
       level.sendParticles(
           ParticleTypes.PORTAL,
           fromPos.x + rx,
           fromPos.y + 0.9,
           fromPos.z + rz,
           0,
-          -rx * 0.35,
-          0.18,
-          -rz * 0.35,
+          -rx * 0.28,
+          0.14,
+          -rz * 0.28,
           1.0);
     }
 
-    // Luminous jade flash-step beam connecting departure to arrival.
+    // Sleek, tight jade flash-step trail connecting departure to arrival.
     final double totalDist = fromPos.distanceTo(toPos);
-    final int beamSteps = Math.clamp((int) Math.ceil(totalDist * 2.0), 4, 28);
+    final int beamSteps = Math.clamp((int) Math.ceil(totalDist * 1.4), 3, 16);
     for (int i = 0; i <= beamSteps; i++) {
       final double t = (double) i / beamSteps;
       final double x = fromPos.x + (toPos.x - fromPos.x) * t;
       final double y = fromPos.y + 1.0 + (toPos.y - fromPos.y) * t;
       final double z = fromPos.z + (toPos.z - fromPos.z) * t;
-      level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z, 2, 0.12, 0.18, 0.12, 0.04);
-      if (i % 2 == 0) {
-        level.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.05, 0.08, 0.05, 0.01);
-      }
+      level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z, 1, 0.06, 0.10, 0.06, 0.02);
     }
 
-    // Arrival emerald shockwave slash (hurtServer-gated for PvP & claim safety).
+    // Tight arrival emerald slash (hurtServer-gated for PvP & claim safety).
     final AABB area =
         AABB.ofSize(
             toPos,
@@ -228,15 +223,14 @@ public final class ExpandRules {
         final double dz = target.getZ() - toPos.z;
         final double horiz = Math.hypot(dx, dz);
         if (horiz > 1e-4) {
-          target.knockback(0.65F, -dx / horiz, -dz / horiz, source, slashDamage);
+          target.knockback(0.50F, -dx / horiz, -dz / horiz, source, slashDamage);
         }
         target.addEffect(new MobEffectInstance(MobEffects.POISON, BLINK_POISON_TICKS, 1));
       }
     }
 
-    // Crisp local arrival radial ring burst right around the player & weapon (no sky flash).
-    level.sendParticles(ParticleTypes.SWEEP_ATTACK, toPos.x, toPos.y + 1.0, toPos.z, 1, 0, 0, 0, 0);
-    final int arrivalRingPoints = 16;
+    // Compact local arrival radial ring right around the player & chakram.
+    final int arrivalRingPoints = 10;
     for (int i = 0; i < arrivalRingPoints; i++) {
       final double a = (Math.PI * 2.0 * i) / arrivalRingPoints;
       final double dx = Math.cos(a);
@@ -247,20 +241,20 @@ public final class ExpandRules {
           toPos.y + 0.95,
           toPos.z,
           0,
-          dx * 0.34,
-          0.04,
-          dz * 0.34,
+          dx * 0.22,
+          0.03,
+          dz * 0.22,
           1.0);
       level.sendParticles(
           ParticleTypes.HAPPY_VILLAGER,
-          toPos.x + dx * 0.6,
+          toPos.x + dx * 0.45,
           toPos.y + 0.95,
-          toPos.z + dz * 0.6,
+          toPos.z + dz * 0.45,
           1,
-          0.12,
-          0.25,
-          0.12,
-          0.08);
+          0.08,
+          0.16,
+          0.08,
+          0.04);
     }
     level.playSound(
         null,
