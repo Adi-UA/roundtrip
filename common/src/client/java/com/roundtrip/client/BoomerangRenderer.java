@@ -3,30 +3,32 @@ package com.roundtrip.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.roundtrip.boomerang.BoomerangEntity;
-import com.roundtrip.registry.ModItems;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.ThrownItemRenderState;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * Draws thrown boomerangs and spinning discs flat, spinning rapidly in 3D space, and glowing at
- * full brightness in dark caves for luminous tiers.
+ * Draws thrown boomerangs and spinning discs flat, spinning at tier-specific speeds, glowing at
+ * full brightness for luminous tiers, and trailing crisp afterimages on the Light Disc.
  */
-public final class BoomerangRenderer
-    extends EntityRenderer<BoomerangEntity, ThrownItemRenderState> {
+public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, BoomerangRenderState> {
   private static final float SHADOW_RADIUS = 0.25F;
-  private static final float RENDER_SCALE = 1.35F;
-  private static final float SPIN_DEGREES_PER_TICK = 48.0F;
   private static final float FLIGHT_TILT_DEGREES = 68.0F;
+  private static final double BLADE_Y_OFFSET = 0.15;
   private static final int FULL_BRIGHT_LIGHT = 15;
+  private static final double MIN_DIRECTION_SPEED_SQR = 1e-4;
+  private static final float AFTERIMAGE_MIN_AGE_TICKS = 2.0F;
+  private static final double[] AFTERIMAGE_OFFSETS = {0.24, 0.48};
+  private static final float[] AFTERIMAGE_SCALES = {0.82F, 0.62F};
+  private static final float[] AFTERIMAGE_SPIN_LAG = {26.0F, 52.0F};
 
   private final ItemModelResolver itemModelResolver;
 
@@ -37,33 +39,89 @@ public final class BoomerangRenderer
   }
 
   @Override
-  public ThrownItemRenderState createRenderState() {
-    return new ThrownItemRenderState();
+  public BoomerangRenderState createRenderState() {
+    return new BoomerangRenderState();
   }
 
   @Override
   public void extractRenderState(
-      final BoomerangEntity entity, final ThrownItemRenderState state, final float partialTick) {
+      final BoomerangEntity entity, final BoomerangRenderState state, final float partialTick) {
     super.extractRenderState(entity, state, partialTick);
+    final ItemStack rendered = entity.renderedItem();
+    state.profile = BoomerangVisualProfile.forItem(rendered.getItem());
     this.itemModelResolver.updateForNonLiving(
-        state.item, entity.renderedItem(), ItemDisplayContext.GROUND, entity);
+        state.item, rendered, ItemDisplayContext.GROUND, entity);
+
+    double dx = entity.getX() - entity.xOld;
+    double dy = entity.getY() - entity.yOld;
+    double dz = entity.getZ() - entity.zOld;
+    double lenSqr = dx * dx + dy * dy + dz * dz;
+    if (lenSqr <= MIN_DIRECTION_SPEED_SQR) {
+      final Vec3 vel = entity.getDeltaMovement();
+      dx = vel.x;
+      dy = vel.y;
+      dz = vel.z;
+      lenSqr = dx * dx + dy * dy + dz * dz;
+    }
+    if (lenSqr > MIN_DIRECTION_SPEED_SQR) {
+      final double invLen = 1.0 / Math.sqrt(lenSqr);
+      state.dirX = dx * invLen;
+      state.dirY = dy * invLen;
+      state.dirZ = dz * invLen;
+      state.hasTrailDirection = true;
+    } else {
+      state.hasTrailDirection = false;
+    }
   }
 
   @Override
   public void submit(
-      final ThrownItemRenderState state,
+      final BoomerangRenderState state,
       final PoseStack poseStack,
       final SubmitNodeCollector collector,
       final CameraRenderState camera) {
+    final BoomerangVisualProfile profile = state.profile;
+    final float baseSpin = state.ageInTicks * profile.spinDegreesPerTick();
+
+    submitBlade(
+        poseStack, collector, state, 0.0, BLADE_Y_OFFSET, 0.0, baseSpin, profile.renderScale());
+
+    if (profile.hasAfterimage()
+        && state.hasTrailDirection
+        && state.ageInTicks >= AFTERIMAGE_MIN_AGE_TICKS) {
+      for (int i = 0; i < AFTERIMAGE_OFFSETS.length; i++) {
+        final double back = AFTERIMAGE_OFFSETS[i];
+        submitBlade(
+            poseStack,
+            collector,
+            state,
+            -state.dirX * back,
+            BLADE_Y_OFFSET - state.dirY * back,
+            -state.dirZ * back,
+            baseSpin - AFTERIMAGE_SPIN_LAG[i],
+            profile.renderScale() * AFTERIMAGE_SCALES[i]);
+      }
+    }
+    super.submit(state, poseStack, collector, camera);
+  }
+
+  private static void submitBlade(
+      final PoseStack poseStack,
+      final SubmitNodeCollector collector,
+      final BoomerangRenderState state,
+      final double offsetX,
+      final double offsetY,
+      final double offsetZ,
+      final float spinDegrees,
+      final float scale) {
     poseStack.pushPose();
-    poseStack.translate(0.0, 0.15, 0.0);
+    poseStack.translate(offsetX, offsetY, offsetZ);
     poseStack.rotateDegrees(Axis.XP, FLIGHT_TILT_DEGREES);
-    poseStack.rotateDegrees(Axis.ZP, state.ageInTicks * SPIN_DEGREES_PER_TICK);
-    poseStack.scale(RENDER_SCALE, RENDER_SCALE, RENDER_SCALE);
+    poseStack.rotateDegrees(Axis.ZP, spinDegrees);
+    poseStack.scale(scale, scale, scale);
     state.item.submit(
         poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
     poseStack.popPose();
-    super.submit(state, poseStack, collector, camera);
   }
 
   @Override
@@ -73,16 +131,8 @@ public final class BoomerangRenderer
 
   @Override
   protected int getBlockLightLevel(final BoomerangEntity entity, final BlockPos pos) {
-    return isLuminous(entity.renderedItem().getItem())
+    return BoomerangVisualProfile.forItem(entity.renderedItem().getItem()).fullBright()
         ? FULL_BRIGHT_LIGHT
         : super.getBlockLightLevel(entity, pos);
-  }
-
-  private static boolean isLuminous(final Item item) {
-    return item == ModItems.ENCHANTED_BOOMERANG
-        || item == ModItems.ICE_BOOMERANG
-        || item == ModItems.FLAMARANG
-        || item == ModItems.PRISMARINE_DISC
-        || item == ModItems.LIGHT_DISC;
   }
 }

@@ -1,5 +1,8 @@
 package com.roundtrip.fabric.gametest;
 
+import com.roundtrip.client.BoomerangEffects;
+import com.roundtrip.client.BoomerangVisualProfile;
+import com.roundtrip.registry.ModItems;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -11,6 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 public final class RoundtripClientGameTest implements FabricClientGameTest {
   @Override
   public void runTest(final ClientGameTestContext context) {
+    assertClientVisualInvariants();
     try (TestSingleplayerContext world = context.worldBuilder().create()) {
       world.getServer().runCommand("gamemode creative @p");
       world.getServer().runCommand("time set night");
@@ -41,6 +45,26 @@ public final class RoundtripClientGameTest implements FabricClientGameTest {
       context.getInput().pressKey(options -> options.keyUse);
       context.waitTicks(4);
       context.takeScreenshot("roundtrip_thorn_chakram_flight");
+    }
+  }
+
+  private static void assertClientVisualInvariants() {
+    if (BoomerangEffects.shouldSpawnTrail(1, 25.0)) {
+      throw new AssertionError("Trail must stay suppressed during launch tick < 2");
+    }
+    if (BoomerangEffects.shouldSpawnTrail(20, 6.75)) {
+      throw new AssertionError("Trail must stay suppressed just inside 2.6-block camera radius");
+    }
+    if (!BoomerangEffects.shouldSpawnTrail(20, 6.77)) {
+      throw new AssertionError("Trail must spawn once past 2.6-block camera radius");
+    }
+    if (!BoomerangVisualProfile.forItem(ModItems.LIGHT_DISC).hasAfterimage()
+        || !BoomerangVisualProfile.forItem(ModItems.LIGHT_DISC).fullBright()) {
+      throw new AssertionError("Light Disc visual profile must enable afterimages and full-bright");
+    }
+    if (BoomerangVisualProfile.forItem(ModItems.WOODEN_BOOMERANG).hasAfterimage()
+        || BoomerangVisualProfile.forItem(ModItems.WOODEN_BOOMERANG).fullBright()) {
+      throw new AssertionError("Wooden Boomerang must stay grounded (no afterimage or glow)");
     }
   }
 }

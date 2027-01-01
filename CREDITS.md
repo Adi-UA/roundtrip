@@ -8,13 +8,13 @@ Unmodified original downloads are kept in `art_source/` so anyone can verify the
 
 | Mod asset | Original work | Artist | License | Source URL | Local edits |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `textures/item/wooden_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | Original 32×32 hand-pixeled sprite with full RGBA transparency |
-| `textures/item/enchanted_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (royal blue & gold highlights) |
-| `textures/item/ice_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (frost cyan-white) |
-| `textures/item/flamarang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (crimson-amber & gold core) |
-| `textures/item/thorn_chakram.png` | Idylwild's Aerial Arsenal (`Item Icons/chakrama.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette ramp (vibrant emerald-lime with dark moss outline) |
-| `textures/item/prismarine_disc.png` | Idylwild's Aerial Arsenal (`Item Icons/shuriken1a.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette ramp (deep ocean teal to sea-lantern aqua) |
-| `textures/item/light_disc.png` | Idylwild's Aerial Arsenal (`Item Icons/shuriken2b.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette ramp (luminous sky-cyan to glowing white-gold core) |
+| `textures/item/wooden_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA 5-color palette ramp (weathered walnut & warm ash) |
+| `textures/item/enchanted_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA 5-color palette ramp (midnight-indigo steel & moonlight blue) |
+| `textures/item/ice_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA 5-color palette ramp (glacial slate-teal & frost white) |
+| `textures/item/flamarang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA 5-color palette ramp (obsidian-charcoal & amber-gold edge) |
+| `textures/item/thorn_chakram.png` | Idylwild's Aerial Arsenal (`Item Icons/chakrama.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA 5-color palette ramp (forest-jade & viridian-mint edge) |
+| `textures/item/prismarine_disc.png` | Idylwild's Aerial Arsenal (`Item Icons/shuriken1a.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA 5-color palette ramp (abyssal navy & sea-glass pearl) |
+| `textures/item/light_disc.png` | Idylwild's Aerial Arsenal (`Item Icons/shuriken2b.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA 5-color palette ramp (platinum-violet trim, champagne gold & pure white edge) |
 
 ## Sounds
 
