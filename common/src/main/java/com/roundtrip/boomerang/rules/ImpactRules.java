@@ -1,12 +1,25 @@
 package com.roundtrip.boomerang.rules;
 
 import com.roundtrip.boomerang.BoomerangStats;
+import com.roundtrip.registry.ModGameRules;
+import com.roundtrip.registry.ModSounds;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,18 +31,39 @@ public final class ImpactRules {
   /** Minimum ticks before the same boomerang can damage the same mob again. */
   public static final int MOB_HIT_COOLDOWN_TICKS = 8;
 
+  private static final int FROST_SLOWNESS_TICKS = 60;
+  private static final int FROST_FREEZE_TICKS = 80;
+  private static final float FIRE_SECONDS_BASE = 4.0F;
+  private static final float FIRE_ASPECT_SECONDS_PER_LEVEL = 4.0F;
+  private static final int POISON_TICKS = 80;
+  private static final float KNOCKBACK_BONUS_PER_LEVEL = 0.5F;
+
   private ImpactRules() {}
 
   /** Computes effective hit damage given base stats, damage multiplier %, and Sharpness level. */
   public static float effectiveDamage(
       final float baseDamage, final int damageMultiplierPercent, final int sharpnessLevel) {
-    throw new UnsupportedOperationException("TODO: implement ImpactRules.effectiveDamage");
+    if (!Float.isFinite(baseDamage) || baseDamage <= 0.0F) {
+      throw new IllegalArgumentException("baseDamage must be positive, got " + baseDamage);
+    }
+    if (damageMultiplierPercent <= 0) {
+      throw new IllegalArgumentException(
+          "damageMultiplierPercent must be positive, got " + damageMultiplierPercent);
+    }
+    if (sharpnessLevel < 0) {
+      throw new IllegalArgumentException("sharpnessLevel must be non-negative");
+    }
+    final float sharpnessBonus = sharpnessLevel > 0 ? 0.5F * sharpnessLevel + 0.5F : 0.0F;
+    return (baseDamage + sharpnessBonus) * (damageMultiplierPercent / 100.0F);
   }
 
   /** Returns true when {@code targetId} is outside its per-mob hit cooldown at {@code tick}. */
   public static boolean canHitMob(
       final Map<UUID, Integer> lastHitTickByMob, final UUID targetId, final int currentTick) {
-    throw new UnsupportedOperationException("TODO: implement ImpactRules.canHitMob");
+    Objects.requireNonNull(lastHitTickByMob, "lastHitTickByMob must not be null");
+    Objects.requireNonNull(targetId, "targetId must not be null");
+    final Integer lastHitTick = lastHitTickByMob.get(targetId);
+    return lastHitTick == null || currentTick - lastHitTick >= MOB_HIT_COOLDOWN_TICKS;
   }
 
   /** Applies damage, knockback, and elemental hit effects to a living target in the world. */
@@ -41,6 +75,78 @@ public final class ImpactRules {
       final ItemStack weaponStack,
       final BoomerangStats stats,
       final Vec3 projectileVelocity) {
-    throw new UnsupportedOperationException("TODO: implement ImpactRules.applyHit");
+    final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
+    final int sharpness = enchantmentLevel(level, weaponStack, Enchantments.SHARPNESS);
+    final int knockbackLevel = enchantmentLevel(level, weaponStack, Enchantments.KNOCKBACK);
+    final int fireAspect = enchantmentLevel(level, weaponStack, Enchantments.FIRE_ASPECT);
+
+    final float damage = effectiveDamage(stats.damage(), damagePercent, sharpness);
+    final DamageSource source =
+        owner instanceof Player player
+            ? level.damageSources().playerAttack(player)
+            : level.damageSources().thrown(projectile, owner);
+
+    final boolean hurt = target.hurtServer(level, source, damage);
+    if (!hurt) {
+      return false;
+    }
+
+    applyKnockback(
+        target, projectileVelocity, stats.knockback() + knockbackLevel * KNOCKBACK_BONUS_PER_LEVEL);
+    applyHitEffect(target, stats.hitEffect(), fireAspect);
+    level.playSound(
+        null,
+        target.getX(),
+        target.getY(),
+        target.getZ(),
+        ModSounds.BOOMERANG_HIT,
+        SoundSource.PLAYERS,
+        0.75F,
+        0.95F + level.getRandom().nextFloat() * 0.2F);
+    return true;
+  }
+
+  public static int enchantmentLevel(
+      final ServerLevel level, final ItemStack stack, final ResourceKey<Enchantment> key) {
+    if (stack.isEmpty()) {
+      return 0;
+    }
+    return level
+        .registryAccess()
+        .lookupOrThrow(Registries.ENCHANTMENT)
+        .get(key)
+        .map(holder -> EnchantmentHelper.getItemEnchantmentLevel(holder, stack))
+        .orElse(0);
+  }
+
+  private static void applyKnockback(
+      final LivingEntity target, final Vec3 velocity, final float strength) {
+    if (strength <= 0.0F) {
+      return;
+    }
+    final double horizontalLen = Math.hypot(velocity.x, velocity.z);
+    if (horizontalLen < 1e-6) {
+      return;
+    }
+    target.knockback(strength, -velocity.x / horizontalLen, -velocity.z / horizontalLen);
+  }
+
+  private static void applyHitEffect(
+      final LivingEntity target, final BoomerangStats.HitEffect effect, final int fireAspectLevel) {
+    switch (effect) {
+      case FROST -> {
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, FROST_SLOWNESS_TICKS, 1));
+        target.setTicksFrozen(Math.max(target.getTicksFrozen(), FROST_FREEZE_TICKS));
+      }
+      case FIRE ->
+          target.igniteForSeconds(
+              FIRE_SECONDS_BASE + fireAspectLevel * FIRE_ASPECT_SECONDS_PER_LEVEL);
+      case POISON -> target.addEffect(new MobEffectInstance(MobEffects.POISON, POISON_TICKS, 0));
+      case NONE -> {
+        if (fireAspectLevel > 0) {
+          target.igniteForSeconds(fireAspectLevel * FIRE_ASPECT_SECONDS_PER_LEVEL);
+        }
+      }
+    }
   }
 }
