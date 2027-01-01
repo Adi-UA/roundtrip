@@ -85,7 +85,7 @@ public class BoomerangEntity extends Entity {
   }
 
   @Nullable private UUID ownerId;
-  @Nullable private Player cachedOwner;
+  @Nullable private LivingEntity cachedOwner;
   private int preferredSlot = CatchRules.NO_PREFERRED_SLOT;
   private boolean returnItem = true;
   private int catchGlideTicksRemaining = -1;
@@ -102,7 +102,7 @@ public class BoomerangEntity extends Entity {
 
   public static BoomerangEntity launch(
       final ServerLevel level,
-      final Player thrower,
+      final LivingEntity thrower,
       final ItemStack weaponStack,
       final BoomerangStats baseStats,
       final int preferredSlot,
@@ -178,7 +178,7 @@ public class BoomerangEntity extends Entity {
    * Triggers a Tideglass Disc Tidal Vortex, pulling nearby mobs inward and immediately snapping the
    * disc into returning flight.
    */
-  public boolean triggerTidalVortex(final ServerLevel level, final Player owner) {
+  public boolean triggerTidalVortex(final ServerLevel level, final LivingEntity owner) {
     if (!canTidalVortex()) {
       return false;
     }
@@ -203,7 +203,7 @@ public class BoomerangEntity extends Entity {
    * Teleports {@code owner} safely to this airborne Jade Chakram's position, resets fall distance,
    * unleashes the arrival slash + dash beam, returns the chakram to hand, and discards the entity.
    */
-  public boolean triggerJadeBlink(final ServerLevel level, final Player owner) {
+  public boolean triggerJadeBlink(final ServerLevel level, final LivingEntity owner) {
     if (!canJadeBlink() || owner.level() != level) {
       return false;
     }
@@ -225,7 +225,7 @@ public class BoomerangEntity extends Entity {
    * Expands an airborne Aether Disc, delegates the AoE burst to {@link ExpandRules}, suspends
    * briefly for the shockwave swell, and snaps the disc into returning flight.
    */
-  public boolean triggerSolarBurst(final ServerLevel level, final Player owner) {
+  public boolean triggerSolarBurst(final ServerLevel level, final LivingEntity owner) {
     if (!canSolarBurst()) {
       return false;
     }
@@ -281,7 +281,7 @@ public class BoomerangEntity extends Entity {
       return;
     }
 
-    final Player owner = resolveOwner(serverLevel);
+    final LivingEntity owner = resolveOwner(serverLevel);
     // Thrower logged out while chunk stayed loaded: wait safely for reconnect instead of dropping.
     if (owner == null) {
       return;
@@ -445,7 +445,7 @@ public class BoomerangEntity extends Entity {
   }
 
   @Nullable
-  private Player resolveOwner(final ServerLevel level) {
+  private LivingEntity resolveOwner(final ServerLevel level) {
     if (cachedOwner != null && !cachedOwner.isRemoved()) {
       return cachedOwner;
     }
@@ -454,23 +454,31 @@ public class BoomerangEntity extends Entity {
       cachedOwner = inLevel;
       return inLevel;
     }
+    final Entity entityInLevel = level.getEntity(ownerId);
+    if (entityInLevel instanceof LivingEntity living) {
+      cachedOwner = living;
+      return living;
+    }
     final Player onServer = level.getServer().getPlayerList().getPlayer(ownerId);
     cachedOwner = onServer;
     return onServer;
   }
 
-  private boolean isOwnerOutOfReach(final ServerLevel level, final Player owner) {
+  private boolean isOwnerOutOfReach(final ServerLevel level, final LivingEntity owner) {
     return owner.level() != level || owner.position().distanceTo(position()) > SAFETY_TETHER_BLOCKS;
   }
 
-  private void returnIfReturnable(final Player owner) {
+  private void returnIfReturnable(final LivingEntity owner) {
     if (!returnItem) {
       return;
     }
     returnItem = false;
+    if (!(owner instanceof Player player)) {
+      return;
+    }
     final ItemStack synced = this.entityData.get(DATA_ITEM_STACK);
     if (!synced.isEmpty()) {
-      CatchRules.returnToPlayer(owner, synced, preferredSlot);
+      CatchRules.returnToPlayer(player, synced, preferredSlot);
     }
   }
 
@@ -485,7 +493,7 @@ public class BoomerangEntity extends Entity {
     }
   }
 
-  private void advanceOutboundWithBounces(final ServerLevel level, final Player owner) {
+  private void advanceOutboundWithBounces(final ServerLevel level, final LivingEntity owner) {
     double remainingFraction = 1.0;
     for (int substep = 0; substep < MAX_BOUNCE_SUBSTEPS && remainingFraction > 1e-3; substep++) {
       final Vec3 from = toMc(flightState.position());
@@ -630,7 +638,7 @@ public class BoomerangEntity extends Entity {
   }
 
   private void handleMobCollisions(
-      final ServerLevel level, final Player owner, final Vec3 from, final Vec3 to) {
+      final ServerLevel level, final LivingEntity owner, final Vec3 from, final Vec3 to) {
     final AABB swept =
         getBoundingBox().expandTowards(to.subtract(from)).inflate(ENTITY_HIT_INFLATE);
     final List<LivingEntity> candidates =

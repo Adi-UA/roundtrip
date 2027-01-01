@@ -31,7 +31,7 @@ public final class ExpandRules {
   public static final int TAIL_DELAY_TICKS = 7;
 
   public static final double AOE_RADIUS = 7.5;
-  public static final float AOE_DAMAGE_MULTIPLIER = 3.60F;
+  public static final float AOE_DAMAGE_MULTIPLIER = 2.50F;
   public static final float AOE_KNOCKBACK = 1.15F;
   public static final int SOLAR_BURST_HOLD_TICKS = 10;
 
@@ -147,18 +147,18 @@ public final class ExpandRules {
    */
   @Nullable
   public static Vec3 findSafeBlinkDestination(
-      final ServerLevel level, final Player player, final Vec3 targetPos) {
+      final ServerLevel level, final LivingEntity entity, final Vec3 targetPos) {
     if (!level.getWorldBorder().isWithinBounds(targetPos.x, targetPos.z)) {
       return null;
     }
-    final Vec3 currentPos = player.position();
-    final AABB baseBox = player.getBoundingBox();
+    final Vec3 currentPos = entity.position();
+    final AABB baseBox = entity.getBoundingBox();
     for (final double yOffset : BLINK_Y_OFFSETS) {
       final Vec3 candidate = new Vec3(targetPos.x, targetPos.y + yOffset, targetPos.z);
       final AABB moved =
           baseBox.move(
               candidate.x - currentPos.x, candidate.y - currentPos.y, candidate.z - currentPos.z);
-      if (level.noCollision(player, moved)) {
+      if (level.noCollision(entity, moved)) {
         return candidate;
       }
     }
@@ -171,7 +171,7 @@ public final class ExpandRules {
    */
   public static void applyJadeBlink(
       final ServerLevel level,
-      final Player owner,
+      final LivingEntity owner,
       final BoomerangStats stats,
       final Vec3 fromPos,
       final Vec3 toPos) {
@@ -213,7 +213,7 @@ public final class ExpandRules {
             BLINK_ARRIVAL_RADIUS * 2.0);
     final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
     final float slashDamage = stats.damage() * BLINK_DAMAGE_MULTIPLIER * (damagePercent / 100.0F);
-    final DamageSource source = level.damageSources().playerAttack(owner);
+    final DamageSource source = ownerDamageSource(level, owner);
 
     for (final LivingEntity target :
         level.getEntitiesOfClass(
@@ -332,7 +332,7 @@ public final class ExpandRules {
   public static void applyTidalVortex(
       final ServerLevel level,
       final BoomerangEntity disc,
-      final Player owner,
+      final LivingEntity owner,
       final BoomerangStats stats,
       final Map<UUID, Integer> lastHitTickByMob) {
     final Vec3 center = disc.position();
@@ -340,7 +340,7 @@ public final class ExpandRules {
         AABB.ofSize(center, VORTEX_RADIUS * 2.0, VORTEX_RADIUS * 2.0, VORTEX_RADIUS * 2.0);
     final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
     final float popDamage = stats.damage() * VORTEX_DAMAGE_MULTIPLIER * (damagePercent / 100.0F);
-    final DamageSource source = level.damageSources().playerAttack(owner);
+    final DamageSource source = ownerDamageSource(level, owner);
 
     for (final LivingEntity target :
         level.getEntitiesOfClass(
@@ -411,14 +411,14 @@ public final class ExpandRules {
   public static void applySolarBurst(
       final ServerLevel level,
       final BoomerangEntity disc,
-      final Player owner,
+      final LivingEntity owner,
       final BoomerangStats stats,
       final Map<UUID, Integer> lastHitTickByMob) {
     final Vec3 center = disc.position();
     final AABB area = AABB.ofSize(center, AOE_RADIUS * 2.0, AOE_RADIUS * 2.0, AOE_RADIUS * 2.0);
     final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
     final float burstDamage = stats.damage() * AOE_DAMAGE_MULTIPLIER * (damagePercent / 100.0F);
-    final DamageSource source = level.damageSources().playerAttack(owner);
+    final DamageSource source = ownerDamageSource(level, owner);
 
     for (final LivingEntity target :
         level.getEntitiesOfClass(
@@ -476,5 +476,11 @@ public final class ExpandRules {
         SoundSource.PLAYERS,
         0.95F,
         1.5F);
+  }
+
+  private static DamageSource ownerDamageSource(final ServerLevel level, final LivingEntity owner) {
+    return owner instanceof Player player
+        ? level.damageSources().playerAttack(player)
+        : level.damageSources().mobAttack(owner);
   }
 }

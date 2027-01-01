@@ -54,6 +54,9 @@ public final class BoomerangGameTests {
         id("jade_chakram_blink_teleports_player_safely"),
         BoomerangGameTests::jadeChakramBlinkTeleportsPlayerSafely);
     map.put(
+        id("dual_wield_throws_and_special_priority"),
+        BoomerangGameTests::dualWieldThrowsAndSpecialPriority);
+    map.put(
         id("gamerules_have_expected_defaults"), BoomerangGameTests::gamerulesHaveExpectedDefaults);
     map.put(
         id("wooden_boomerang_throws_and_returns"),
@@ -356,6 +359,61 @@ public final class BoomerangGameTests {
               target.getHealth() < initialHealth, "pig took damage from Ice Boomerang");
           helper.assertTrue(
               target.hasEffect(MobEffects.SLOWNESS), "pig received frost slowness effect");
+        });
+  }
+
+  private static void dualWieldThrowsAndSpecialPriority(final GameTestHelper helper) {
+    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
+    player.setPos(start.x, start.y, start.z);
+    player.setYRot(0.0F);
+    player.setXRot(0.0F);
+    player.getInventory().setSelectedSlot(0);
+    player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 1));
+    player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.THORN_CHAKRAM, 1));
+
+    // Throw Aether Disc from mainhand and Jade Chakram from offhand simultaneously.
+    ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+    ModItems.THORN_CHAKRAM.use(helper.getLevel(), player, InteractionHand.OFF_HAND);
+
+    helper.assertTrue(player.getMainHandItem().isEmpty(), "mainhand Aether Disc should launch");
+    helper.assertTrue(player.getOffhandItem().isEmpty(), "offhand Jade Chakram should launch");
+
+    helper.runAfterDelay(
+        4,
+        () -> {
+          final List<BoomerangEntity> discs = nearbyBoomerangs(helper, start);
+          helper.assertTrue(discs.size() == 2, "both dual-wielded boomerangs should be airborne");
+          final BoomerangEntity aether =
+              discs.stream().filter(BoomerangEntity::canSolarBurst).findFirst().orElseThrow();
+          final BoomerangEntity jade =
+              discs.stream().filter(BoomerangEntity::canJadeBlink).findFirst().orElseThrow();
+
+          // Priority 1: Aether Solar Burst triggers without teleporting the player.
+          helper.assertTrue(
+              aether.triggerSolarBurst(helper.getLevel(), player), "Aether Solar Burst triggers");
+          helper.assertTrue(
+              player.position().distanceTo(start) < 0.25,
+              "Solar Burst must not accidentally trigger Jade Blink teleport");
+
+          // Priority 3: Jade Blink triggers cleanly afterwards and returns chakram to offhand.
+          helper.assertTrue(
+              jade.triggerJadeBlink(helper.getLevel(), player), "Jade Blink triggers second");
+          helper.assertTrue(
+              player.position().distanceTo(start) > 1.0, "player teleported to Jade Chakram");
+          helper.assertTrue(
+              player.getOffhandItem().is(ModItems.THORN_CHAKRAM),
+              "offhand Jade Chakram returned cleanly to offhand slot");
+        });
+
+    helper.succeedWhen(
+        () -> {
+          helper.assertTrue(
+              player.getInventory().getItem(0).is(ModItems.LIGHT_DISC),
+              "mainhand Aether Disc returned cleanly to slot 0");
+          helper.assertTrue(
+              player.getOffhandItem().is(ModItems.THORN_CHAKRAM),
+              "offhand Jade Chakram stayed in offhand slot");
         });
   }
 

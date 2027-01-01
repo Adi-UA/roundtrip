@@ -86,15 +86,19 @@ public final class BurstVfxRenderer {
     final float holdEnd = isAether ? AETHER_HOLD_END : TIDE_HOLD_END;
 
     if (burstAge < CLIMAX_TICK) {
-      // Hold compression all the way to the climax frame instead of releasing early.
+      // Deep anticipation coil right up to the climax frame for tactile pre-impact tension.
       final float windup = burstAge / CLIMAX_TICK;
-      return profile.renderScale() * (1.0F - 0.24F * (float) Math.sin(windup * Math.PI * 0.5));
+      return profile.renderScale() * (1.0F - 0.34F * (float) Math.sin(windup * Math.PI * 0.5));
     }
     if (burstAge <= holdEnd) {
-      final float expandT = Math.clamp((burstAge - CLIMAX_TICK) / 3.0F, 0.0F, 1.0F);
-      final float inv = 1.0F - expandT;
+      // Elastic snap overshoot (1.16x peak within 1.5 ticks) settling back to peakMult for weight.
+      final float afterClimax = burstAge - CLIMAX_TICK;
+      final float snapT = Math.clamp(afterClimax / 1.6F, 0.0F, 1.0F);
+      final float inv = 1.0F - snapT;
       final float eased = 1.0F - inv * inv * inv * inv;
-      return profile.renderScale() * (0.76F + (peakMult - 0.76F) * eased);
+      final float overshoot =
+          afterClimax < 3.6F ? 0.16F * peakMult * (float) Math.sin(snapT * Math.PI) : 0.0F;
+      return profile.renderScale() * (0.66F + (peakMult - 0.66F) * eased + overshoot);
     }
     final float shrinkT = Math.clamp((burstAge - holdEnd) / SHRINK_DURATION, 0.0F, 1.0F);
     final float eased = shrinkT * shrinkT;

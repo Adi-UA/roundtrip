@@ -23,6 +23,8 @@ import net.minecraft.world.phys.Vec3;
 public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, BoomerangRenderState> {
   private static final float SHADOW_RADIUS = 0.25F;
   private static final float FLIGHT_TILT_DEGREES = 68.0F;
+  private static final float LAUNCH_KICK_DEGREES = 95.0F;
+  private static final float LAUNCH_KICK_DECAY_TICKS = 6.0F;
   private static final double BLADE_Y_OFFSET = 0.15;
   private static final int FULL_BRIGHT_LIGHT = 15;
   private static final double MIN_DIRECTION_SPEED_SQR = 1e-4;
@@ -97,12 +99,17 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
       final SubmitNodeCollector collector,
       final CameraRenderState camera) {
     final BoomerangVisualProfile profile = state.profile;
-    // Continuous spin phase (adds bonus burst rotation smoothly without snapping ageInTicks).
+    // Continuous spin phase with a crisp launch wrist-snap that eases into cruising spin.
+    final float launchKick =
+        LAUNCH_KICK_DEGREES
+            * (1.0F
+                - (float) Math.exp(-Math.max(0.0F, state.ageInTicks) / LAUNCH_KICK_DECAY_TICKS));
     final float extraBurstSpin =
         state.expanded
             ? state.burstAge * profile.spinDegreesPerTick() * (EXPANDED_SPIN_MULTIPLIER - 1.0F)
             : 0.0F;
-    final float baseSpin = state.ageInTicks * profile.spinDegreesPerTick() + extraBurstSpin;
+    final float baseSpin =
+        state.ageInTicks * profile.spinDegreesPerTick() + launchKick + extraBurstSpin;
 
     if (!state.caughtVisualOnly) {
       final float scale =
@@ -148,7 +155,10 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
       final float scale) {
     poseStack.pushPose();
     poseStack.translate(offsetX, offsetY, offsetZ);
-    poseStack.rotateDegrees(Axis.XP, FLIGHT_TILT_DEGREES);
+    // Slight aerodynamic pitch bank into climb/dive gives throws physical weight in flight.
+    final float pitchBank =
+        state.hasTrailDirection ? (float) Math.clamp(state.dirY * 18.0, -16.0, 16.0) : 0.0F;
+    poseStack.rotateDegrees(Axis.XP, FLIGHT_TILT_DEGREES - pitchBank);
     poseStack.rotateDegrees(Axis.ZP, spinDegrees);
     poseStack.scale(scale, scale, scale);
     state.item.submit(
