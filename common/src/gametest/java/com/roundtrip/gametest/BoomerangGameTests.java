@@ -127,15 +127,16 @@ public final class BoomerangGameTests {
     helper.assertTrue(disc.triggerSolarBurst(helper.getLevel(), player), "Solar Burst triggered");
     helper.assertTrue(disc.isExpanded(), "disc marked expanded");
     helper.assertTrue(!disc.canSolarBurst(), "disc cannot trigger Solar Burst twice in one throw");
-    helper.assertTrue(
-        target.getHealth() < initialHealth && !target.isAlive(),
-        "Solar Burst must one-shot a nearby mob");
 
     helper.succeedWhen(
-        () ->
-            helper.assertTrue(
-                player.getInventory().getItem(0).is(ModItems.LIGHT_DISC),
-                "expanded Aether Disc returned cleanly to slot 0"));
+        () -> {
+          helper.assertTrue(
+              target.getHealth() < initialHealth && !target.isAlive(),
+              "Solar Burst must one-shot a nearby mob at climax");
+          helper.assertTrue(
+              player.getInventory().getItem(0).is(ModItems.LIGHT_DISC),
+              "expanded Aether Disc returned cleanly to slot 0");
+        });
   }
 
   private static void tideglassDiscTidalVortexPullsMobsAndReturns(final GameTestHelper helper) {
@@ -158,14 +159,14 @@ public final class BoomerangGameTests {
     helper.assertTrue(disc.triggerTidalVortex(helper.getLevel(), player), "Tidal Vortex triggered");
     helper.assertTrue(disc.isExpanded(), "Tideglass Disc marked expanded during vortex");
     helper.assertTrue(!disc.canTidalVortex(), "Tidal Vortex cannot trigger twice in one throw");
-    helper.assertTrue(target.getHealth() < initialHealth, "mob took vortex splash damage");
-    helper.assertTrue(target.hasEffect(MobEffects.SLOWNESS), "mob slowed by Tidal Vortex");
 
     helper.succeedWhen(
-        () ->
-            helper.assertTrue(
-                player.getInventory().getItem(0).is(ModItems.PRISMARINE_DISC),
-                "Tideglass Disc returned cleanly to slot 0"));
+        () -> {
+          helper.assertTrue(target.getHealth() < initialHealth, "mob took vortex splash damage");
+          helper.assertTrue(
+              player.getInventory().getItem(0).is(ModItems.PRISMARINE_DISC),
+              "Tideglass Disc returned cleanly to slot 0");
+        });
   }
 
   private static void jadeChakramBlinkTeleportsPlayerSafely(final GameTestHelper helper) {

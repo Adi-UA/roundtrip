@@ -27,6 +27,9 @@ import org.jetbrains.annotations.Nullable;
  * rules for boomerang active abilities.
  */
 public final class ExpandRules {
+  public static final int CLIMAX_DELAY_TICKS = 3;
+  public static final int TAIL_DELAY_TICKS = 7;
+
   public static final double AOE_RADIUS = 7.5;
   public static final float AOE_DAMAGE_MULTIPLIER = 3.60F;
   public static final float AOE_KNOCKBACK = 1.15F;
@@ -277,8 +280,54 @@ public final class ExpandRules {
   }
 
   /**
-   * Pulls nearby mobs inward toward {@code disc} in a massive swirling aqua maelstrom, lifts and
-   * slows them, extinguishes fire, and gates every effect behind vanilla {@code hurtServer}.
+   * Beat 1 (Anticipation): Plays a subtle rising charge/suction cue while the visual compression
+   * ring pulls inward, priming the player for the synchronized climax detonation 150ms later.
+   */
+  public static void playAnticipationCue(
+      final ServerLevel level, final Vec3 center, final boolean isAetherSolar) {
+    if (isAetherSolar) {
+      level.playSound(
+          null,
+          center.x,
+          center.y,
+          center.z,
+          SoundEvents.AMETHYST_BLOCK_CHIME,
+          SoundSource.PLAYERS,
+          0.75F,
+          0.85F);
+    } else {
+      level.playSound(
+          null,
+          center.x,
+          center.y,
+          center.z,
+          SoundEvents.CONDUIT_ATTACK_TARGET,
+          SoundSource.PLAYERS,
+          0.75F,
+          0.85F);
+    }
+  }
+
+  /**
+   * Beat 3 (Harmonic Tail): Delicate crystalline decay chime as the rings cool and dissipate,
+   * giving spatial resonance without muddying follow-up actions.
+   */
+  public static void playHarmonicTail(
+      final ServerLevel level, final Vec3 center, final boolean isAetherSolar) {
+    level.playSound(
+        null,
+        center.x,
+        center.y,
+        center.z,
+        isAetherSolar ? SoundEvents.AMETHYST_BLOCK_RESONATE : SoundEvents.AMETHYST_BLOCK_CHIME,
+        SoundSource.PLAYERS,
+        isAetherSolar ? 0.65F : 0.55F,
+        isAetherSolar ? 1.65F : 1.45F);
+  }
+
+  /**
+   * Beat 2 (Climax): Pulls nearby mobs inward toward {@code disc} in a swirling aqua maelstrom,
+   * lifts and slows them, extinguishes fire, and fires the synchronized impact transient.
    */
   public static void applyTidalVortex(
       final ServerLevel level,

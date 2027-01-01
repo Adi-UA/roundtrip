@@ -179,7 +179,7 @@ public class BoomerangEntity extends Entity {
             flightState.bounceCount(),
             flightState.mobHitCount(),
             false);
-    ExpandRules.applyTidalVortex(level, this, owner, effectiveStats, lastHitTickByMob);
+    ExpandRules.playAnticipationCue(level, position(), false);
     return true;
   }
 
@@ -226,7 +226,7 @@ public class BoomerangEntity extends Entity {
             flightState.bounceCount(),
             flightState.mobHitCount(),
             false);
-    ExpandRules.applySolarBurst(level, this, owner, effectiveStats, lastHitTickByMob);
+    ExpandRules.playAnticipationCue(level, position(), true);
     return true;
   }
 
@@ -297,7 +297,20 @@ public class BoomerangEntity extends Entity {
     }
 
     if (isExpanded()) {
-      this.entityData.set(DATA_BURST_AGE, burstAgeTicks() + 1);
+      final int nextBurstAge = burstAgeTicks() + 1;
+      this.entityData.set(DATA_BURST_AGE, nextBurstAge);
+      final boolean isAether = renderedItem().is(ModItems.LIGHT_DISC);
+      // Beat 2: Synchronize AoE detonation + impact transient with the visual climax flash.
+      if (nextBurstAge == ExpandRules.CLIMAX_DELAY_TICKS) {
+        if (isAether) {
+          ExpandRules.applySolarBurst(serverLevel, this, owner, effectiveStats, lastHitTickByMob);
+        } else {
+          ExpandRules.applyTidalVortex(serverLevel, this, owner, effectiveStats, lastHitTickByMob);
+        }
+      } else if (nextBurstAge == ExpandRules.TAIL_DELAY_TICKS) {
+        // Beat 3: Shimmering harmonic decay tail as rings cool and dissipate.
+        ExpandRules.playHarmonicTail(serverLevel, position(), isAether);
+      }
     }
     // Brief dramatic mid-air suspension while Solar Burst / Tidal Vortex swells and radiates.
     if (burstHoldTicksRemaining > 0) {
