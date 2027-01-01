@@ -4,12 +4,11 @@
 
 # Roundtrip
 
-<!-- Replace YOUR_MODRINTH_SLUG, YOUR_CURSEFORGE_ID, and YOUR_CURSEFORGE_SLUG once published -->
 [![CI](https://img.shields.io/github/actions/workflow/status/Adi-UA/roundtrip/ci.yml?branch=main&label=CI)](https://github.com/Adi-UA/roundtrip/actions)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20%E2%80%93%2026.3-brightgreen.svg)](#downloads--releases)
-[![Modrinth](https://img.shields.io/modrinth/dt/YOUR_MODRINTH_SLUG?logo=modrinth&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)
-[![CurseForge](https://img.shields.io/curseforge/dt/YOUR_CURSEFORGE_ID?logo=curseforge&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/YOUR_CURSEFORGE_SLUG)
+[![Modrinth](https://img.shields.io/modrinth/dt/roundtrip?logo=modrinth&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/roundtrip)
+[![CurseForge](https://img.shields.io/curseforge/dt/1928406?logo=curseforge&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/roundtrip)
 
 **Throwable boomerangs and spinning discs for Minecraft 1.20.1 – 26.3, inspired by Terraria and Necesse.**
 
@@ -78,9 +77,9 @@ Feel free to drop Roundtrip into your server or modpack. Here is how it stays ou
 
 ## Downloads & releases
 
-Once `v0.8.0` beta builds are published, JARs for **Fabric** (requires [Fabric API](https://modrinth.com/mod/fabric-api)), **NeoForge**, and **Forge** will be available on:
+`v0.8.0` beta JARs for **Fabric** (requires [Fabric API](https://modrinth.com/mod/fabric-api)), **NeoForge**, and **Forge** are available on:
 
-- **[GitHub Releases](https://github.com/Adi-UA/roundtrip/releases)** · **[Modrinth](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)** · **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/YOUR_CURSEFORGE_SLUG)**
+- **[GitHub Releases](https://github.com/Adi-UA/roundtrip/releases)** · **[Modrinth](https://modrinth.com/mod/roundtrip)** · **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/roundtrip)**
 
 Supported versions (`v0.8.0` beta): **26.3**, **26.2**, **26.1**, **1.21.4**, and **1.21.1** (Fabric, NeoForge, Forge), plus **1.20.1** (Fabric, Forge). Older ports keep full gameplay parity within each version's vanilla APIs (handheld disc glow requires MC 1.21.2+, and on 1.20.1 Fabric custom enchantments appear in villager trades and loot chests rather than the enchanting table).
 
