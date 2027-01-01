@@ -35,7 +35,7 @@ item replace entity @s hotbar.3 with roundtrip:flamarang 1
 item replace entity @s hotbar.4 with roundtrip:thorn_chakram 1
 item replace entity @s hotbar.5 with roundtrip:prismarine_disc 3
 item replace entity @s hotbar.6 with roundtrip:light_disc 5
-give @s minecraft:enchanted_book[minecraft:stored_enchantments={"roundtrip:windthrow":3}] 1
-give @s minecraft:enchanted_book[minecraft:stored_enchantments={"roundtrip:ricochet":2}] 1
+give @s minecraft:enchanted_book{StoredEnchantments:[{id:"roundtrip:windthrow",lvl:3s}]} 1
+give @s minecraft:enchanted_book{StoredEnchantments:[{id:"roundtrip:ricochet",lvl:2s}]} 1
 
 tellraw @s {"text":"[Roundtrip] Demo arena ready! Left: dark glow tunnel | Center: target pen | Right: ricochet walls.","color":"aqua"}

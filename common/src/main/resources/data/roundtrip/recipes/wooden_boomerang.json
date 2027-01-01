@@ -7,11 +7,15 @@
     " S "
   ],
   "key": {
-    "P": "#minecraft:planks",
-    "S": "minecraft:stick"
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
   },
   "result": {
-    "id": "roundtrip:wooden_boomerang",
+    "item": "roundtrip:wooden_boomerang",
     "count": 1
   }
 }

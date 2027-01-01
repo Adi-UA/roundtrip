@@ -7,11 +7,15 @@
     " P "
   ],
   "key": {
-    "P": "minecraft:prismarine_shard",
-    "C": "minecraft:prismarine_crystals"
+    "P": {
+      "item": "minecraft:prismarine_shard"
+    },
+    "C": {
+      "item": "minecraft:prismarine_crystals"
+    }
   },
   "result": {
-    "id": "roundtrip:prismarine_disc",
+    "item": "roundtrip:prismarine_disc",
     "count": 1
   }
 }

@@ -7,11 +7,15 @@
     " N "
   ],
   "key": {
-    "I": "minecraft:blue_ice",
-    "N": "minecraft:iron_ingot"
+    "I": {
+      "item": "minecraft:blue_ice"
+    },
+    "N": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
-    "id": "roundtrip:ice_boomerang",
+    "item": "roundtrip:ice_boomerang",
     "count": 1
   }
 }

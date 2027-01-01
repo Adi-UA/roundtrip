@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " M ",
+    "RBR",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:magma_cream"
+    },
+    "R": {
+      "item": "minecraft:blaze_rod"
+    },
+    "B": {
+      "item": "roundtrip:enchanted_boomerang"
+    }
+  },
+  "result": {
+    "item": "roundtrip:flamarang",
+    "count": 1
+  }
+}
