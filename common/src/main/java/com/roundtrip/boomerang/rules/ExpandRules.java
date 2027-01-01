@@ -28,18 +28,18 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ExpandRules {
   public static final double AOE_RADIUS = 7.5;
-  public static final float AOE_DAMAGE_MULTIPLIER = 1.50F;
+  public static final float AOE_DAMAGE_MULTIPLIER = 3.60F;
   public static final float AOE_KNOCKBACK = 1.15F;
   public static final int SOLAR_BURST_HOLD_TICKS = 10;
 
   public static final double VORTEX_RADIUS = 7.0;
-  public static final float VORTEX_DAMAGE_MULTIPLIER = 0.65F;
+  public static final float VORTEX_DAMAGE_MULTIPLIER = 2.80F;
   public static final double VORTEX_PULL_SPEED = 0.85;
   public static final int VORTEX_SLOWNESS_TICKS = 80;
   public static final int TIDAL_VORTEX_HOLD_TICKS = 8;
 
   public static final double BLINK_ARRIVAL_RADIUS = 2.2;
-  public static final float BLINK_DAMAGE_MULTIPLIER = 0.55F;
+  public static final float BLINK_DAMAGE_MULTIPLIER = 1.80F;
   public static final int BLINK_POISON_TICKS = 60;
 
   public static final long BURST_COOLDOWN_TICKS = 20L;

@@ -127,7 +127,9 @@ public final class BoomerangGameTests {
     helper.assertTrue(disc.triggerSolarBurst(helper.getLevel(), player), "Solar Burst triggered");
     helper.assertTrue(disc.isExpanded(), "disc marked expanded");
     helper.assertTrue(!disc.canSolarBurst(), "disc cannot trigger Solar Burst twice in one throw");
-    helper.assertTrue(target.getHealth() < initialHealth, "nearby mob took Solar Burst AoE damage");
+    helper.assertTrue(
+        target.getHealth() < initialHealth && !target.isAlive(),
+        "Solar Burst must one-shot a nearby mob");
 
     helper.succeedWhen(
         () ->
