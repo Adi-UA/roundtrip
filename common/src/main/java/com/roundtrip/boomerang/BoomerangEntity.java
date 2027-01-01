@@ -65,6 +65,7 @@ public class BoomerangEntity extends Entity {
   }
 
   @Nullable private UUID ownerId;
+  @Nullable private Player cachedOwner;
   private int preferredSlot = CatchRules.NO_PREFERRED_SLOT;
   private boolean returnItem = true;
   @Nullable private State flightState;
@@ -91,6 +92,7 @@ public class BoomerangEntity extends Entity {
     entity.setPos(origin.x, origin.y, origin.z);
     entity.entityData.set(DATA_ITEM_STACK, weaponStack.copyWithCount(1));
     entity.ownerId = thrower.getUUID();
+    entity.cachedOwner = thrower;
     entity.preferredSlot = preferredSlot;
     entity.returnItem = returnItem;
     entity.effectiveStats = tuned;
@@ -226,11 +228,17 @@ public class BoomerangEntity extends Entity {
 
   @Nullable
   private Player resolveOwner(final ServerLevel level) {
+    if (cachedOwner != null && !cachedOwner.isRemoved()) {
+      return cachedOwner;
+    }
     final Player inLevel = level.getPlayerByUUID(ownerId);
     if (inLevel != null) {
+      cachedOwner = inLevel;
       return inLevel;
     }
-    return level.getServer().getPlayerList().getPlayer(ownerId);
+    final Player onServer = level.getServer().getPlayerList().getPlayer(ownerId);
+    cachedOwner = onServer;
+    return onServer;
   }
 
   private boolean isOwnerOutOfReach(final ServerLevel level, final Player owner) {

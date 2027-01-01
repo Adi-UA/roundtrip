@@ -11,6 +11,8 @@
   "entity.roundtrip.boomerang": "Boomerang",
   "enchantment.roundtrip.windthrow": "Windthrow",
   "enchantment.roundtrip.ricochet": "Ricochet",
+  "tag.item.roundtrip.boomerangs": "Boomerangs & Discs",
+  "tag.item.roundtrip.enchantable.boomerang": "Enchantable Boomerangs",
   "subtitles.roundtrip.boomerang.throw": "Boomerang thrown",
   "subtitles.roundtrip.boomerang.bounce": "Boomerang ricochets",
   "subtitles.roundtrip.boomerang.hit": "Boomerang hits",

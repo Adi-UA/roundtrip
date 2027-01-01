@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "roundtrip-gametest",
+  "version": "1.0.0",
+  "name": "Roundtrip GameTests",
+  "description": "In-world tests for Roundtrip. Development only; never shipped.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.roundtrip.fabric.gametest.RoundtripFabricGameTests"
+    ]
+  },
+  "depends": {
+    "roundtrip": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

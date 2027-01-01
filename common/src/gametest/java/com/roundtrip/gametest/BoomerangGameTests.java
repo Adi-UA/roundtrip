@@ -1,0 +1,145 @@
+package com.roundtrip.gametest;
+
+import com.roundtrip.boomerang.BoomerangEntity;
+import com.roundtrip.guide.GuideBook;
+import com.roundtrip.registry.ModEntities;
+import com.roundtrip.registry.ModGameRules;
+import com.roundtrip.registry.ModItems;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Shared in-world GameTests verifying registration, gamerules, throwing, stackable disc juggling,
+ * mob frost hits, and original-slot catching inside a real Minecraft server.
+ */
+public final class BoomerangGameTests {
+  public static final String NAMESPACE = "roundtrip-gametest";
+
+  private BoomerangGameTests() {}
+
+  public static Map<Identifier, Consumer<GameTestHelper>> tests() {
+    final Map<Identifier, Consumer<GameTestHelper>> map = new LinkedHashMap<>();
+    map.put(id("items_and_guide_book_registered"), BoomerangGameTests::itemsAndGuideBookRegistered);
+    map.put(
+        id("gamerules_have_expected_defaults"), BoomerangGameTests::gamerulesHaveExpectedDefaults);
+    map.put(
+        id("wooden_boomerang_throws_and_returns"),
+        BoomerangGameTests::woodenBoomerangThrowsAndReturns);
+    map.put(id("light_disc_stack_juggles_and_merges"), BoomerangGameTests::lightDiscStackJuggles);
+    map.put(id("ice_boomerang_damages_and_chills_mob"), BoomerangGameTests::iceBoomerangChillsMob);
+    return map;
+  }
+
+  private static Identifier id(final String name) {
+    return Identifier.fromNamespaceAndPath(NAMESPACE, name);
+  }
+
+  private static void itemsAndGuideBookRegistered(final GameTestHelper helper) {
+    helper.assertValueEqual(
+        new ItemStack(ModItems.WOODEN_BOOMERANG).getMaxStackSize(), 1, "wood stack");
+    helper.assertValueEqual(
+        new ItemStack(ModItems.PRISMARINE_DISC).getMaxStackSize(), 3, "prismarine stack");
+    helper.assertValueEqual(
+        new ItemStack(ModItems.LIGHT_DISC).getMaxStackSize(), 5, "light disc stack");
+    final ItemStack guide = GuideBook.create();
+    final var content = guide.get(DataComponents.WRITTEN_BOOK_CONTENT);
+    helper.assertTrue(content != null, "guide book has written content");
+    helper.assertValueEqual(content.pages().size(), GuideBook.PAGE_COUNT, "guide page count");
+    helper.succeed();
+  }
+
+  private static void gamerulesHaveExpectedDefaults(final GameTestHelper helper) {
+    final var rules = helper.getLevel().getGameRules();
+    helper.assertValueEqual(rules.get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT), 100, "damage %");
+    helper.assertValueEqual(rules.get(ModGameRules.RANGE_MULTIPLIER_PERCENT), 100, "range %");
+    helper.assertValueEqual(rules.get(ModGameRules.MAX_BOUNCE_CAP), 8, "bounce cap");
+    helper.succeed();
+  }
+
+  private static void woodenBoomerangThrowsAndReturns(final GameTestHelper helper) {
+    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 4.5));
+    player.setPos(start.x, start.y, start.z);
+    player.setYRot(0.0F);
+    player.setXRot(0.0F);
+    player.getInventory().setSelectedSlot(2);
+    player.getInventory().setItem(2, new ItemStack(ModItems.WOODEN_BOOMERANG));
+
+    ModItems.WOODEN_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+    helper.assertTrue(player.getInventory().getItem(2).isEmpty(), "slot 2 emptied on throw");
+    helper.assertTrue(!nearbyBoomerangs(helper, start).isEmpty(), "boomerang entity spawned");
+
+    helper.succeedWhen(
+        () ->
+            helper.assertTrue(
+                player.getInventory().getItem(2).is(ModItems.WOODEN_BOOMERANG),
+                "boomerang returned to original slot 2"));
+  }
+
+  private static void lightDiscStackJuggles(final GameTestHelper helper) {
+    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 4.5));
+    player.setPos(start.x, start.y, start.z);
+    player.setYRot(0.0F);
+    player.setXRot(0.0F);
+    player.getInventory().setSelectedSlot(0);
+    player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 5));
+
+    ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+    ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+    helper.assertValueEqual(player.getInventory().getItem(0).getCount(), 3, "3 discs left in hand");
+    helper.assertValueEqual(nearbyBoomerangs(helper, start).size(), 2, "2 discs airborne at once");
+
+    helper.succeedWhen(
+        () ->
+            helper.assertValueEqual(
+                player.getInventory().getItem(0).getCount(),
+                5,
+                "all 5 discs merged back into slot 0"));
+  }
+
+  private static void iceBoomerangChillsMob(final GameTestHelper helper) {
+    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
+    player.setPos(start.x, start.y, start.z);
+    player.setYRot(0.0F); // faces +Z
+    player.setXRot(0.0F);
+    player.getInventory().setSelectedSlot(0);
+    player.getInventory().setItem(0, new ItemStack(ModItems.ICE_BOOMERANG));
+
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 6));
+    final float initialHealth = target.getHealth();
+
+    ModItems.ICE_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+
+    helper.succeedWhen(
+        () -> {
+          helper.assertTrue(
+              target.getHealth() < initialHealth, "pig took damage from Ice Boomerang");
+          helper.assertTrue(
+              target.hasEffect(MobEffects.SLOWNESS), "pig received frost slowness effect");
+        });
+  }
+
+  private static List<BoomerangEntity> nearbyBoomerangs(
+      final GameTestHelper helper, final Vec3 center) {
+    return helper
+        .getLevel()
+        .getEntities(ModEntities.BOOMERANG, AABB.ofSize(center, 16.0, 8.0, 16.0), e -> true);
+  }
+}
