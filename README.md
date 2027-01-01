@@ -7,11 +7,11 @@
 <!-- Replace YOUR_GITHUB_USER, YOUR_MODRINTH_SLUG, and YOUR_CURSEFORGE_ID once published -->
 [![CI](https://img.shields.io/github/actions/workflow/status/YOUR_GITHUB_USER/roundtrip/ci.yml?branch=main&label=CI)](https://github.com/YOUR_GITHUB_USER/roundtrip/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Minecraft](https://img.shields.io/badge/Minecraft-26.3-brightgreen.svg)](#downloads--releases)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20%E2%80%93%2026.3-brightgreen.svg)](#downloads--releases)
 [![Modrinth](https://img.shields.io/modrinth/dt/YOUR_MODRINTH_SLUG?logo=modrinth&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)
 [![CurseForge](https://img.shields.io/curseforge/dt/YOUR_CURSEFORGE_ID?logo=curseforge&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/YOUR_CURSEFORGE_SLUG)
 
-**Throwable boomerangs and spinning discs for Minecraft 26.3, inspired by Terraria.**
+**Throwable boomerangs and spinning discs for Minecraft 1.20.1 – 26.3, inspired by Terraria.**
 
 I'm primarily building Roundtrip for our private server, so it's tuned around how we like to play — that said, feedback, bug reports, and feature requests are always welcome! Throw a boomerang down a cave and catch it right back in your original hotbar slot, bounce a chakram around a corner, or juggle a stack of glowing discs through a crowd.
 
@@ -82,7 +82,7 @@ Once `v0.8.0` beta builds are published, JARs for **Fabric** (requires [Fabric A
 
 - **[GitHub Releases](https://github.com/YOUR_GITHUB_USER/roundtrip/releases)** · **[Modrinth](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)** · **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/YOUR_CURSEFORGE_SLUG)**
 
-Currently targeting **Minecraft 26.3**, with ports for **26.2, 26.1, 1.21.4, 1.21.1, and 1.20.1** in progress.
+Supported versions (`v0.8.0` beta): **26.3**, **26.2**, **26.1**, **1.21.4**, and **1.21.1** (Fabric, NeoForge, Forge), plus **1.20.1** (Fabric, Forge). Older ports keep full gameplay parity within each version's vanilla APIs (handheld disc glow requires MC 1.21.2+, and on 1.20.1 Fabric custom enchantments appear in villager trades and loot chests rather than the enchanting table).
 
 ## Playtest & build locally
 
