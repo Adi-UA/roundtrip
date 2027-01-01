@@ -44,6 +44,9 @@ public final class BoomerangGameTests {
     map.put(id("light_disc_stack_juggles_and_merges"), BoomerangGameTests::lightDiscStackJuggles);
     map.put(
         id("light_disc_bounces_off_wall_and_returns"), BoomerangGameTests::lightDiscBouncesOffWall);
+    map.put(
+        id("disc_bounces_off_wall_and_floor_corner_without_tunneling"),
+        BoomerangGameTests::discDoesNotTunnelThroughFloor);
     map.put(id("ice_boomerang_damages_and_chills_mob"), BoomerangGameTests::iceBoomerangChillsMob);
     return map;
   }
@@ -140,6 +143,41 @@ public final class BoomerangGameTests {
             helper.assertTrue(
                 player.getInventory().getItem(1).is(ModItems.LIGHT_DISC),
                 "angled bouncing Light Disc returned cleanly to slot 1"));
+  }
+
+  private static void discDoesNotTunnelThroughFloor(final GameTestHelper helper) {
+    // Build a solid stone floor at y = 1 and a wall at z = 6, then throw downward at the corner.
+    for (int x = 0; x <= 8; x++) {
+      for (int z = 0; z <= 8; z++) {
+        helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+      }
+      for (int y = 2; y <= 5; y++) {
+        helper.setBlock(new BlockPos(x, y, 6), Blocks.STONE);
+      }
+    }
+
+    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
+    final double floorTopY = helper.absoluteVec(new Vec3(0.0, 2.0, 0.0)).y;
+    player.setPos(start.x, start.y, start.z);
+    player.setYRot(-20.0F);
+    player.setXRot(35.0F); // Aim sharply down into the wall-floor corner.
+    player.getInventory().setSelectedSlot(1);
+    player.getInventory().setItem(1, new ItemStack(ModItems.LIGHT_DISC, 1));
+
+    ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+
+    helper.succeedWhen(
+        () -> {
+          for (final BoomerangEntity entity : nearbyBoomerangs(helper, start)) {
+            helper.assertTrue(
+                entity.getY() >= floorTopY - 0.5,
+                "bouncing disc tunneled below floor: y=" + entity.getY());
+          }
+          helper.assertTrue(
+              player.getInventory().getItem(1).is(ModItems.LIGHT_DISC),
+              "corner-bouncing Light Disc returned cleanly to slot 1");
+        });
   }
 
   private static void iceBoomerangChillsMob(final GameTestHelper helper) {

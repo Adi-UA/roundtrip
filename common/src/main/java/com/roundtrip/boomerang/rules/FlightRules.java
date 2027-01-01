@@ -9,10 +9,11 @@ import java.util.Objects;
  * and swept segment catch detection. Keeps zero Minecraft imports for instant tests and easy ports.
  */
 public final class FlightRules {
-  public static final double CATCH_RADIUS_BLOCKS = 1.25;
+  public static final double CATCH_RADIUS_BLOCKS = 0.65;
 
   private static final double OUTBOUND_DECEL_START = 0.65;
   private static final double OUTBOUND_MIN_SPEED_FACTOR = 0.25;
+  private static final double BOUNCE_RANGE_COST_FRACTION = 0.30;
   private static final double TERMINAL_WALL_RESTITUTION = 0.55;
   private static final double RETURN_RADIAL_ACCEL_FACTOR = 0.28;
   private static final double MAX_PURSUIT_LEAD_TICKS = 4.0;
@@ -173,11 +174,16 @@ public final class FlightRules {
           false);
     }
 
+    final double nextDistance =
+        current.distanceTraveled() + stats.maxRangeBlocks() * BOUNCE_RANGE_COST_FRACTION;
+    final Phase nextPhase =
+        nextDistance >= stats.maxRangeBlocks() ? Phase.RETURNING : Phase.OUTBOUND;
+
     return new State(
         current.position(),
         reflected,
-        Phase.OUTBOUND,
-        current.distanceTraveled(),
+        nextPhase,
+        nextDistance,
         current.bounceCount() + 1,
         current.mobHitCount(),
         false);

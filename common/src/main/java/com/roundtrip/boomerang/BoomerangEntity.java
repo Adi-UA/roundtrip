@@ -56,6 +56,9 @@ public class BoomerangEntity extends Entity {
   private static final double WINDTHROW_SPEED_PER_LEVEL = 0.12;
   private static final double ENTITY_HIT_INFLATE = 0.35;
   private static final double MIN_OUTBOUND_SPEED_SQR = 1e-9;
+  private static final double WALL_PUSH_OFF = 0.14;
+  private static final int MAX_BOUNCE_SUBSTEPS = 3;
+  private static final int CATCH_GLIDE_TICKS = 2;
 
   private static Consumer<BoomerangEntity> clientTickEffect = ignored -> {};
 
@@ -70,6 +73,7 @@ public class BoomerangEntity extends Entity {
   @Nullable private Player cachedOwner;
   private int preferredSlot = CatchRules.NO_PREFERRED_SLOT;
   private boolean returnItem = true;
+  private int catchGlideTicksRemaining = -1;
   @Nullable private State flightState;
   @Nullable private BoomerangStats effectiveStats;
   private final Map<UUID, Integer> lastHitTickByMob = new HashMap<>();
@@ -151,25 +155,37 @@ public class BoomerangEntity extends Entity {
       return;
     }
 
-    final Vec3 prevPos = position();
-    if (flightState.phase() == Phase.OUTBOUND) {
-      handleOutboundBlockCollision(serverLevel, prevPos);
+    final Vec3 handTarget = owner.getEyePosition().subtract(0.0, RETURN_HAND_OFFSET_Y, 0.0);
+    // Let the client's 2-step LinearInterpolationHandler glide fully into the player's hand.
+    if (catchGlideTicksRemaining >= 0) {
+      setPos(handTarget.x, handTarget.y, handTarget.z);
+      setDeltaMovement(Vec3.ZERO);
+      if (catchGlideTicksRemaining == 0) {
+        discard();
+      } else {
+        catchGlideTicksRemaining--;
+      }
+      return;
     }
 
-    final Vec3 handTarget = owner.getEyePosition().subtract(0.0, RETURN_HAND_OFFSET_Y, 0.0);
-    flightState =
-        FlightRules.step(
-            flightState, toPure(handTarget), toPure(owner.getDeltaMovement()), effectiveStats);
-    final Vec3 nextPos = toMc(flightState.position());
-    final Vec3 nextVelocity = toMc(flightState.velocity());
-
-    handleMobCollisions(serverLevel, owner, prevPos, nextPos);
-    setPos(nextPos.x, nextPos.y, nextPos.z);
-    setDeltaMovement(nextVelocity);
+    final Vec3 prevPos = position();
+    if (flightState.phase() == Phase.OUTBOUND) {
+      advanceOutboundWithBounces(serverLevel, owner);
+    } else {
+      flightState =
+          FlightRules.step(
+              flightState, toPure(handTarget), toPure(owner.getDeltaMovement()), effectiveStats);
+      final Vec3 nextPos = toMc(flightState.position());
+      handleMobCollisions(serverLevel, owner, prevPos, nextPos);
+      setPos(nextPos.x, nextPos.y, nextPos.z);
+      setDeltaMovement(toMc(flightState.velocity()));
+    }
 
     if (flightState.caught()) {
       returnIfReturnable(owner);
-      discard();
+      setPos(handTarget.x, handTarget.y, handTarget.z);
+      setDeltaMovement(Vec3.ZERO);
+      catchGlideTicksRemaining = CATCH_GLIDE_TICKS;
     }
   }
 
@@ -268,45 +284,87 @@ public class BoomerangEntity extends Entity {
     }
   }
 
-  private void handleOutboundBlockCollision(final ServerLevel level, final Vec3 from) {
-    final Vec3 velocity = toMc(flightState.velocity());
-    final BlockHitResult hit =
-        level.clip(
-            new ClipContext(
-                from,
-                from.add(velocity),
-                ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE,
-                this));
-    if (hit.getType() != HitResult.Type.BLOCK) {
-      return;
+  private void advanceOutboundWithBounces(final ServerLevel level, final Player owner) {
+    double remainingFraction = 1.0;
+    for (int substep = 0; substep < MAX_BOUNCE_SUBSTEPS && remainingFraction > 1e-3; substep++) {
+      final Vec3 from = toMc(flightState.position());
+      final Vec3 fullVelocity = toMc(flightState.velocity());
+      final Vec3 stepVec = fullVelocity.scale(remainingFraction);
+      final double stepLen = stepVec.length();
+      if (stepLen < 1e-6) {
+        break;
+      }
+
+      final BlockHitResult hit =
+          level.clip(
+              new ClipContext(
+                  from,
+                  from.add(stepVec),
+                  ClipContext.Block.COLLIDER,
+                  ClipContext.Fluid.NONE,
+                  this));
+
+      if (hit.getType() != HitResult.Type.BLOCK) {
+        final Vec3 to = from.add(stepVec);
+        handleMobCollisions(level, owner, from, to);
+        if (remainingFraction >= 0.999) {
+          flightState =
+              FlightRules.step(flightState, toPure(owner.getEyePosition()), effectiveStats);
+        } else {
+          final double nextDist = flightState.distanceTraveled() + stepLen;
+          final Phase nextPhase =
+              nextDist >= effectiveStats.maxRangeBlocks() ? Phase.RETURNING : flightState.phase();
+          flightState =
+              new State(
+                  toPure(to),
+                  flightState.velocity(),
+                  nextPhase,
+                  nextDist,
+                  flightState.bounceCount(),
+                  flightState.mobHitCount(),
+                  false);
+        }
+        setPos(flightState.position().x(), flightState.position().y(), flightState.position().z());
+        setDeltaMovement(toMc(flightState.velocity()));
+        return;
+      }
+
+      final Vec3 hitPos = hit.getLocation();
+      handleMobCollisions(level, owner, from, hitPos);
+      final double traveled = hitPos.distanceTo(from);
+      final double consumedFraction = Math.min(remainingFraction, traveled / fullVelocity.length());
+      remainingFraction -= consumedFraction;
+
+      final Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i());
+      final Vec3 bounceOrigin = hitPos.add(normal.scale(WALL_PUSH_OFF));
+      final State atWall =
+          new State(
+              toPure(bounceOrigin),
+              flightState.velocity(),
+              flightState.phase(),
+              flightState.distanceTraveled() + traveled,
+              flightState.bounceCount(),
+              flightState.mobHitCount(),
+              false);
+      flightState = FlightRules.onBlockHit(atWall, toPure(normal), effectiveStats);
+      setPos(bounceOrigin.x, bounceOrigin.y, bounceOrigin.z);
+      setDeltaMovement(toMc(flightState.velocity()));
+
+      spawnBounceSparks(level, bounceOrigin);
+      level.playSound(
+          null,
+          bounceOrigin.x,
+          bounceOrigin.y,
+          bounceOrigin.z,
+          ModSounds.BOOMERANG_BOUNCE,
+          SoundSource.PLAYERS,
+          0.95F,
+          1.0F + level.getRandom().nextFloat() * 0.2F);
+
+      if (flightState.phase() == Phase.RETURNING) {
+        return;
+      }
     }
-
-    final Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i());
-    final Vec3 bounceOrigin = hit.getLocation().add(normal.scale(0.12));
-    final double traveledToWall = bounceOrigin.distanceTo(from);
-    final State positionedAtWall =
-        new State(
-            toPure(bounceOrigin),
-            flightState.velocity(),
-            flightState.phase(),
-            flightState.distanceTraveled() + traveledToWall,
-            flightState.bounceCount(),
-            flightState.mobHitCount(),
-            false);
-    flightState = FlightRules.onBlockHit(positionedAtWall, toPure(normal), effectiveStats);
-    setPos(bounceOrigin.x, bounceOrigin.y, bounceOrigin.z);
-
-    spawnBounceSparks(level, bounceOrigin);
-    level.playSound(
-        null,
-        bounceOrigin.x,
-        bounceOrigin.y,
-        bounceOrigin.z,
-        ModSounds.BOOMERANG_BOUNCE,
-        SoundSource.PLAYERS,
-        0.75F,
-        1.0F + level.getRandom().nextFloat() * 0.25F);
   }
 
   private void spawnBounceSparks(final ServerLevel level, final Vec3 pos) {
