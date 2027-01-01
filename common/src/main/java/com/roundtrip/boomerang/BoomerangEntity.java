@@ -13,7 +13,9 @@ import com.roundtrip.registry.ModTags;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -52,6 +54,15 @@ public class BoomerangEntity extends Entity {
   private static final double WINDTHROW_SPEED_PER_LEVEL = 0.12;
   private static final double ENTITY_HIT_INFLATE = 0.35;
   private static final double MIN_OUTBOUND_SPEED_SQR = 1e-9;
+
+  private static Consumer<BoomerangEntity> clientTickEffect = ignored -> {};
+
+  /**
+   * Registers the client-only particle trail callback without coupling common to client classes.
+   */
+  public static void registerClientTickEffect(final Consumer<BoomerangEntity> effect) {
+    clientTickEffect = Objects.requireNonNull(effect, "effect must not be null");
+  }
 
   @Nullable private UUID ownerId;
   private int preferredSlot = CatchRules.NO_PREFERRED_SLOT;
@@ -103,6 +114,7 @@ public class BoomerangEntity extends Entity {
     super.tick();
     if (!(level() instanceof ServerLevel serverLevel)) {
       setPos(position().add(getDeltaMovement()));
+      clientTickEffect.accept(this);
       return;
     }
 
