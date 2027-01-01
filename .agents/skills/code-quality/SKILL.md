@@ -10,7 +10,7 @@ Write code that a human Minecraft modder can read in one pass without fighting l
 ## Design before coding
 
 - **Agree on shape first** before creating new packages, public classes, or saved data formats.
-- **One job per class and method.** Split flight physics, hit/bounce rules, inventory return, and visual/particle effects into small, focused classes instead of one giant entity class. Aim to keep each Java file short and easy to scan (roughly under 150–200 lines) so opening any file never feels overwhelming.
+- **One job per class and method.** Split flight physics, hit/bounce rules, inventory return, and visual/particle effects into focused, cohesive classes instead of one giant entity class. Keep files calm and scannable, but do **not** shatter cohesive code into tiny superfluous files just to chase a line count.
 - **Keep pure math pure.** Put trajectory, bounce, return curve, and damage math in plain Java classes with zero Minecraft world dependencies so JUnit tests run in milliseconds and future MC version ports (26.2, 26.1, 1.21.x) barely touch core logic.
 - **Prefer data over subclasses.** Different boomerangs and discs should differ by a data record (`BoomerangStats`) and small behavior hooks — not a deep inheritance tree.
 

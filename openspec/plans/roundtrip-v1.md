@@ -9,11 +9,11 @@ Done means: A playable multi-loader Minecraft mod (Fabric, NeoForge, Forge) with
 - Commit discipline: Conventional commits with short readable messages, 200–300 line human-sized PR commits, spec-first and skeleton-first staging.
 
 - Target MC version and loaders: Start on **Minecraft 26.3** using a MultiLoader layout (`common/`, `fabric/`, `neoforge/`, `forge/`), keeping pure gameplay logic isolated from MC APIs so porting to 26.2, 26.1, or older versions later stays clean.
-- Readability bar: Keep every Java file small and approachable (target <= 150–200 lines, one clear job per file) so opening any file never feels overwhelming.
+- Readability bar: Keep files cohesive and calm to scan — one clear job per class, no god-classes, and no superfluous micro-files that read better together.
+- Core flight feel: Zero-gravity straight outbound flight; immediate return on mob hit (or after `pierceCount`), with return hits allowed on other mobs; standard boomerangs return on block hit while bouncing discs/chakrams ricochet up to `maxBounces`; return flight noclips through blocks and snaps back to the original slot; death drops the item while logout/teleport/dimension change returns it safely; no item pickup by default (save for a possible enchantment later).
 
 ## Open now
 
-- [ ] Core flight feel: how boomerangs behave on mob hit, block bounce, max range, and player movement/death/chunk unload.
 - [ ] V1 weapon roster & progression: which boomerangs and stackable discs ship in v1, and how players obtain them (crafting vs. loot vs. upgrades).
 - [ ] Enchantment & combat integration: do boomerangs use vanilla enchantments (Sharpness, Fire Aspect, Loyalty/Pierce, Unbreaking) or custom enchantments, or both?
 - [ ] Asset packs: select CC0 / CC-BY sprite and sound packs from itch.io / OpenGameArt for the v1 roster.
@@ -26,7 +26,6 @@ Done means: A playable multi-loader Minecraft mod (Fabric, NeoForge, Forge) with
 
 ## Not clear yet
 
-- Whether thrown boomerangs should pick up dropped items on the way back (like some Minecraft boomerang mods) or stay purely combat-focused like Terraria.
 - How Light Disc stacking interacts with Minecraft's durability and offhand/hotbar slots when multiple discs are in the air at once.
 
 ## Left out
