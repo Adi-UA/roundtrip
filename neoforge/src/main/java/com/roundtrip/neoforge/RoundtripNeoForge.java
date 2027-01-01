@@ -1,13 +1,37 @@
 package com.roundtrip.neoforge;
 
 import com.roundtrip.Roundtrip;
+import com.roundtrip.registry.ModCreativeTab;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 /** NeoForge entry point for Roundtrip. */
 @Mod(Roundtrip.MOD_ID)
 public final class RoundtripNeoForge {
   public RoundtripNeoForge(final IEventBus modBus) {
     Roundtrip.init();
+    modBus.addListener(RoundtripNeoForge::register);
+  }
+
+  private static void register(final RegisterEvent event) {
+    final Runnable registration = Roundtrip.REGISTRATIONS.get(event.getRegistryKey());
+    if (registration != null) {
+      registration.run();
+    }
+    if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
+      event.register(
+          Registries.CREATIVE_MODE_TAB,
+          ModCreativeTab.MAIN.identifier(),
+          () ->
+              CreativeModeTab.builder()
+                  .title(ModCreativeTab.TITLE)
+                  .icon(ModCreativeTab::icon)
+                  .displayItems(
+                      (params, output) -> ModCreativeTab.contents().forEach(output::accept))
+                  .build());
+    }
   }
 }
