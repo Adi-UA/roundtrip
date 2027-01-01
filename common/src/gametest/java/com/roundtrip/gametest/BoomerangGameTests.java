@@ -7,19 +7,17 @@ import com.roundtrip.guide.GuideBook;
 import com.roundtrip.registry.ModEntities;
 import com.roundtrip.registry.ModGameRules;
 import com.roundtrip.registry.ModItems;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -33,49 +31,10 @@ import net.minecraft.world.phys.Vec3;
  * mob frost hits, and original-slot catching inside a real Minecraft server.
  */
 public final class BoomerangGameTests {
-  public static final String NAMESPACE = "roundtrip-gametest";
+  private static final String EMPTY_STRUCTURE = "roundtrip-gametest:empty";
 
-  private BoomerangGameTests() {}
-
-  public static Map<Identifier, Consumer<GameTestHelper>> tests() {
-    final Map<Identifier, Consumer<GameTestHelper>> map = new LinkedHashMap<>();
-    map.put(id("items_and_guide_book_registered"), BoomerangGameTests::itemsAndGuideBookRegistered);
-    map.put(id("all_recipes_loaded_on_server"), BoomerangGameTests::allRecipesLoadedOnServer);
-    map.put(
-        id("tier_range_progression_scales_upward"),
-        BoomerangGameTests::tierRangeProgressionScalesUpward);
-    map.put(
-        id("aether_disc_solar_burst_expands_and_returns"),
-        BoomerangGameTests::aetherDiscSolarBurstExpandsAndReturns);
-    map.put(
-        id("tideglass_disc_tidal_vortex_pulls_mobs_and_returns"),
-        BoomerangGameTests::tideglassDiscTidalVortexPullsMobsAndReturns);
-    map.put(
-        id("jade_chakram_blink_teleports_player_safely"),
-        BoomerangGameTests::jadeChakramBlinkTeleportsPlayerSafely);
-    map.put(
-        id("dual_wield_throws_and_special_priority"),
-        BoomerangGameTests::dualWieldThrowsAndSpecialPriority);
-    map.put(
-        id("gamerules_have_expected_defaults"), BoomerangGameTests::gamerulesHaveExpectedDefaults);
-    map.put(
-        id("wooden_boomerang_throws_and_returns"),
-        BoomerangGameTests::woodenBoomerangThrowsAndReturns);
-    map.put(id("light_disc_stack_juggles_and_merges"), BoomerangGameTests::lightDiscStackJuggles);
-    map.put(
-        id("light_disc_bounces_off_wall_and_returns"), BoomerangGameTests::lightDiscBouncesOffWall);
-    map.put(
-        id("disc_bounces_off_wall_and_floor_corner_without_tunneling"),
-        BoomerangGameTests::discDoesNotTunnelThroughFloor);
-    map.put(id("ice_boomerang_damages_and_chills_mob"), BoomerangGameTests::iceBoomerangChillsMob);
-    return map;
-  }
-
-  private static Identifier id(final String name) {
-    return Identifier.fromNamespaceAndPath(NAMESPACE, name);
-  }
-
-  private static void itemsAndGuideBookRegistered(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+  public void itemsAndGuideBookRegistered(final GameTestHelper helper) {
     helper.assertValueEqual(
         new ItemStack(ModItems.WOODEN_BOOMERANG).getMaxStackSize(), 1, "wood stack");
     helper.assertValueEqual(
@@ -91,7 +50,8 @@ public final class BoomerangGameTests {
     helper.succeed();
   }
 
-  private static void allRecipesLoadedOnServer(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+  public void allRecipesLoadedOnServer(final GameTestHelper helper) {
     final List<String> weaponIds =
         List.of(
             "wooden_boomerang",
@@ -110,16 +70,17 @@ public final class BoomerangGameTests {
     helper.succeed();
   }
 
-  private static void aetherDiscSolarBurstExpandsAndReturns(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+  public void aetherDiscSolarBurstExpandsAndReturns(final GameTestHelper helper) {
     final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 1));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 5));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 5));
     final float initialHealth = target.getHealth();
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -142,16 +103,17 @@ public final class BoomerangGameTests {
         });
   }
 
-  private static void tideglassDiscTidalVortexPullsMobsAndReturns(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+  public void tideglassDiscTidalVortexPullsMobsAndReturns(final GameTestHelper helper) {
     final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.PRISMARINE_DISC, 1));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 5));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 5));
     final float initialHealth = target.getHealth();
 
     ModItems.PRISMARINE_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -172,13 +134,14 @@ public final class BoomerangGameTests {
         });
   }
 
-  private static void jadeChakramBlinkTeleportsPlayerSafely(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+  public void jadeChakramBlinkTeleportsPlayerSafely(final GameTestHelper helper) {
     final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(1);
+    player.getInventory().selected = 1;
     player.getInventory().setItem(1, new ItemStack(ModItems.THORN_CHAKRAM));
 
     ModItems.THORN_CHAKRAM.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -202,7 +165,8 @@ public final class BoomerangGameTests {
         });
   }
 
-  private static void tierRangeProgressionScalesUpward(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+  public void tierRangeProgressionScalesUpward(final GameTestHelper helper) {
     final double wood = ((BoomerangItem) ModItems.WOODEN_BOOMERANG).stats().maxRangeBlocks();
     final double enchanted =
         ((BoomerangItem) ModItems.ENCHANTED_BOOMERANG).stats().maxRangeBlocks();
@@ -225,21 +189,37 @@ public final class BoomerangGameTests {
     helper.succeed();
   }
 
-  private static void gamerulesHaveExpectedDefaults(final GameTestHelper helper) {
-    final var rules = helper.getLevel().getGameRules();
-    helper.assertValueEqual(rules.get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT), 100, "damage %");
-    helper.assertValueEqual(rules.get(ModGameRules.RANGE_MULTIPLIER_PERCENT), 100, "range %");
-    helper.assertValueEqual(rules.get(ModGameRules.MAX_BOUNCE_CAP), 8, "bounce cap");
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+  public void gamerulesHaveExpectedDefaults(final GameTestHelper helper) {
+    final ServerLevel level = helper.getLevel();
+    helper.assertValueEqual(ModGameRules.DAMAGE_MULTIPLIER_PERCENT.get(level), 100, "damage %");
+    helper.assertValueEqual(ModGameRules.RANGE_MULTIPLIER_PERCENT.get(level), 100, "range %");
+    helper.assertValueEqual(ModGameRules.MAX_BOUNCE_CAP.get(level), 8, "bounce cap");
     helper.succeed();
   }
 
-  private static void woodenBoomerangThrowsAndReturns(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+  public void outOfRangeGamerulesAreClamped(final GameTestHelper helper) {
+    final ServerLevel level = helper.getLevel();
+    final var rule = level.getGameRules().getRule(ModGameRules.DAMAGE_MULTIPLIER_PERCENT.key());
+    rule.set(-5, level.getServer());
+    final int tooLow = ModGameRules.DAMAGE_MULTIPLIER_PERCENT.get(level);
+    rule.set(9999, level.getServer());
+    final int tooHigh = ModGameRules.DAMAGE_MULTIPLIER_PERCENT.get(level);
+    rule.set(100, level.getServer());
+    helper.assertValueEqual(tooLow, 10, "damage % lower limit");
+    helper.assertValueEqual(tooHigh, 500, "damage % upper limit");
+    helper.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+  public void woodenBoomerangThrowsAndReturns(final GameTestHelper helper) {
     final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 4.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(2);
+    player.getInventory().selected = 2;
     player.getInventory().setItem(2, new ItemStack(ModItems.WOODEN_BOOMERANG));
 
     ModItems.WOODEN_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -256,13 +236,14 @@ public final class BoomerangGameTests {
                 "boomerang returned to original slot 2"));
   }
 
-  private static void lightDiscStackJuggles(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+  public void lightDiscStackJuggles(final GameTestHelper helper) {
     final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 4.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 5));
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -278,7 +259,8 @@ public final class BoomerangGameTests {
                 "all 5 discs merged back into slot 0"));
   }
 
-  private static void lightDiscBouncesOffWall(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+  public void lightDiscBouncesOffWall(final GameTestHelper helper) {
     // Build a solid stone wall at z = 7 and throw a Light Disc at an angle (-30 deg) into it.
     for (int x = 1; x <= 7; x++) {
       for (int y = 1; y <= 4; y++) {
@@ -291,7 +273,7 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(-30.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(1);
+    player.getInventory().selected = 1;
     player.getInventory().setItem(1, new ItemStack(ModItems.LIGHT_DISC, 1));
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -304,7 +286,8 @@ public final class BoomerangGameTests {
                 "angled bouncing Light Disc returned cleanly to slot 1"));
   }
 
-  private static void discDoesNotTunnelThroughFloor(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+  public void discDoesNotTunnelThroughFloor(final GameTestHelper helper) {
     // Build a solid stone floor at y = 1 and a wall at z = 6, then throw downward at the corner.
     for (int x = 0; x <= 8; x++) {
       for (int z = 0; z <= 8; z++) {
@@ -321,7 +304,7 @@ public final class BoomerangGameTests {
     player.setPos(start.x, start.y, start.z);
     player.setYRot(-20.0F);
     player.setXRot(35.0F); // Aim sharply down into the wall-floor corner.
-    player.getInventory().setSelectedSlot(1);
+    player.getInventory().selected = 1;
     player.getInventory().setItem(1, new ItemStack(ModItems.LIGHT_DISC, 1));
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -339,16 +322,17 @@ public final class BoomerangGameTests {
         });
   }
 
-  private static void iceBoomerangChillsMob(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+  public void iceBoomerangChillsMob(final GameTestHelper helper) {
     final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F); // faces +Z
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.ICE_BOOMERANG));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 6));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 6));
     final float initialHealth = target.getHealth();
 
     ModItems.ICE_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -358,17 +342,18 @@ public final class BoomerangGameTests {
           helper.assertTrue(
               target.getHealth() < initialHealth, "pig took damage from Ice Boomerang");
           helper.assertTrue(
-              target.hasEffect(MobEffects.SLOWNESS), "pig received frost slowness effect");
+              target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "pig received frost slowness effect");
         });
   }
 
-  private static void dualWieldThrowsAndSpecialPriority(final GameTestHelper helper) {
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+  public void dualWieldThrowsAndSpecialPriority(final GameTestHelper helper) {
     final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
     final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
     player.setPos(start.x, start.y, start.z);
     player.setYRot(0.0F);
     player.setXRot(0.0F);
-    player.getInventory().setSelectedSlot(0);
+    player.getInventory().selected = 0;
     player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 1));
     player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.THORN_CHAKRAM, 1));
 

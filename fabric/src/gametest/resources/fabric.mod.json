@@ -6,8 +6,8 @@
   "description": "In-world server and client screenshot tests for Roundtrip. Development only; never shipped.",
   "environment": "*",
   "entrypoints": {
-    "main": [
-      "com.roundtrip.fabric.gametest.RoundtripFabricGameTests"
+    "fabric-gametest": [
+      "com.roundtrip.gametest.BoomerangGameTests"
     ],
     "fabric-client-gametest": [
       "com.roundtrip.fabric.gametest.RoundtripClientGameTest"
