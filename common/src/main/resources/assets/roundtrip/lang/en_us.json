@@ -11,7 +11,7 @@
   "entity.roundtrip.boomerang": "Boomerang",
   "enchantment.roundtrip.windthrow": "Windthrow",
   "enchantment.roundtrip.ricochet": "Ricochet",
-  "key.roundtrip.aether_burst": "Aether Disc: Solar Burst",
+  "key.roundtrip.aether_burst": "Boomerang Special Ability",
   "tag.item.roundtrip.boomerangs": "Boomerangs & Discs",
   "tag.item.roundtrip.enchantable.boomerang": "Enchantable Boomerangs",
   "subtitles.roundtrip.boomerang.throw": "Boomerang thrown",
@@ -23,7 +23,7 @@
   "gamerule.roundtrip:max_bounce_cap": "Roundtrip: Max wall bounces",
   "book.roundtrip.guide.page.1": "Roundtrip Guide\n\nBoomerangs and spinning discs fill the space between a sword and a bow.\n\nRight-click to throw straight with no gravity drop. Hit a mob or reach max range, and your weapon flies right back into the same hotbar slot.",
   "book.roundtrip.guide.page.2": "Early & Mid Boomerangs\n\n- Wooden Boomerang: Planks + Sticks. Compact starter.\n- Starbound Boomerang: Upgrade with Gold, Lapis, and Amethyst. Glows in caves.\n- Glacier Boomerang: Blue Ice + Iron. Chills and slows mobs.",
-  "book.roundtrip.guide.page.3": "Nether & Corridor Tiers\n\n- Cinderwing: Upgrade Starbound with Blaze Rods and Magma Cream. Ignites foes and survives lava.\n- Jade Chakram: Vines, Iron, and Spider Eye. Bounces off cave walls up to 4 times and poisons targets.",
+  "book.roundtrip.guide.page.3": "Nether & Corridor Tiers\n\n- Cinderwing: Upgrade Starbound with Blaze Rods and Magma Cream. Ignites foes and survives lava.\n- Jade Chakram: Vines, Iron, and Spider Eye. Bounces off walls up to 4 times, poisons targets, and lets you press R mid-flight to blink right to its location!",
   "book.roundtrip.guide.page.4": "Resonant Stackable Discs\n\n- Tideglass Disc (stacks to 3): Mid-game bouncing disc.\n- Aether Disc (stacks to 5): Endgame radiant disc. Press R while airborne to trigger Solar Burst — expanding the disc for AoE damage and snapping it home!",
   "book.roundtrip.guide.page.5": "Why Discs Never Wear Down\n\nWooden, metal, and forged boomerangs wear down like normal tools and accept anvil magic (Sharpness, Knockback, Fire Aspect, Windthrow, Ricochet).\n\nStackable discs are forged of resonant sea-glass and pure starlight: they mend themselves in flight, never break, and shrug off table enchantments.",
   "book.roundtrip.guide.page.6": "Never Lost & Server Rules\n\nReturning weapons glide through walls so they never snag behind pillars.\n\nServer admins can tune balance live with:\n/gamerule roundtrip:damage_multiplier_percent\n/gamerule roundtrip:range_multiplier_percent\n/gamerule roundtrip:max_bounce_cap"

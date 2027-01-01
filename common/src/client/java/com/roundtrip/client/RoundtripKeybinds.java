@@ -7,7 +7,10 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.AABB;
 
-/** Client keybind and tick handler for the Aether Disc Solar Burst active ability. */
+/**
+ * Client keybind and tick handler for boomerang special abilities (Aether Disc Solar Burst and Jade
+ * Chakram Blink).
+ */
 public final class RoundtripKeybinds {
   private static final double LOCAL_SCAN_DIAMETER = 128.0;
 
@@ -20,30 +23,40 @@ public final class RoundtripKeybinds {
 
   private RoundtripKeybinds() {}
 
-  public static void onClientTick(final Minecraft mc, final Runnable sendBurstPacket) {
+  public static void onClientTick(final Minecraft mc, final Runnable sendSpecialPacket) {
     SkyFlashEffect.tick();
     while (AETHER_BURST.consumeClick()) {
       if (mc.player == null || mc.level == null) {
         continue;
       }
-      if (!hasEligibleAirborneAetherDisc(mc)) {
+      final int ability = detectEligibleAirborneAbility(mc);
+      if (ability == 0) {
         continue;
       }
-      SkyFlashEffect.trigger();
-      sendBurstPacket.run();
+      if (ability == 1) {
+        SkyFlashEffect.trigger();
+      } else {
+        SkyFlashEffect.triggerJade();
+      }
+      sendSpecialPacket.run();
     }
   }
 
-  private static boolean hasEligibleAirborneAetherDisc(final Minecraft mc) {
+  /** Returns 1 for Aether Disc Solar Burst, 2 for Jade Chakram Blink, or 0 if none airborne. */
+  private static int detectEligibleAirborneAbility(final Minecraft mc) {
     final AABB box =
         AABB.ofSize(
             mc.player.position(), LOCAL_SCAN_DIAMETER, LOCAL_SCAN_DIAMETER, LOCAL_SCAN_DIAMETER);
+    boolean hasJade = false;
     for (final BoomerangEntity entity :
         mc.level.getEntities(ModEntities.BOOMERANG, box, e -> true)) {
       if (entity.canSolarBurst()) {
-        return true;
+        return 1;
+      }
+      if (entity.canJadeBlink()) {
+        hasJade = true;
       }
     }
-    return false;
+    return hasJade ? 2 : 0;
   }
 }

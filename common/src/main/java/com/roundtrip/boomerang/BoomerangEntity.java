@@ -133,6 +133,33 @@ public class BoomerangEntity extends Entity {
     return !isExpanded() && catchGlideTicksRemaining < 0 && renderedItem().is(ModItems.LIGHT_DISC);
   }
 
+  public boolean canJadeBlink() {
+    return !isRemoved()
+        && catchGlideTicksRemaining < 0
+        && renderedItem().is(ModItems.THORN_CHAKRAM);
+  }
+
+  /**
+   * Teleports {@code owner} safely to this airborne Jade Chakram's position, resets fall distance,
+   * returns the chakram immediately to hand, and discards the entity.
+   */
+  public boolean triggerJadeBlink(final ServerLevel level, final Player owner) {
+    if (!canJadeBlink() || owner.level() != level) {
+      return false;
+    }
+    final Vec3 safeDest = ExpandRules.findSafeBlinkDestination(level, owner, position());
+    if (safeDest == null) {
+      return false;
+    }
+    final Vec3 origin = owner.position();
+    owner.resetFallDistance();
+    owner.teleportTo(safeDest.x, safeDest.y, safeDest.z);
+    ExpandRules.playJadeBlinkEffects(level, origin, safeDest);
+    returnIfReturnable(owner);
+    discard();
+    return true;
+  }
+
   /**
    * Expands an airborne Aether Disc, delegates the AoE burst to {@link ExpandRules}, and snaps the
    * disc immediately into returning flight.

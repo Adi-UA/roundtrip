@@ -13,4 +13,11 @@ final class ExpandRulesTest {
     assertTrue(ExpandRules.canTriggerBurst(100L, 100L + ExpandRules.BURST_COOLDOWN_TICKS));
     assertTrue(ExpandRules.canTriggerBurst(100L, 50L), "time reset should allow burst");
   }
+
+  @Test
+  void enforcesCooldownBetweenJadeBlinks() {
+    assertFalse(ExpandRules.canTriggerBlink(100L, 100L));
+    assertFalse(ExpandRules.canTriggerBlink(100L, 100L + ExpandRules.BLINK_COOLDOWN_TICKS - 1));
+    assertTrue(ExpandRules.canTriggerBlink(100L, 100L + ExpandRules.BLINK_COOLDOWN_TICKS));
+  }
 }

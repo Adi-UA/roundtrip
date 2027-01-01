@@ -48,6 +48,9 @@ public final class BoomerangGameTests {
         id("aether_disc_solar_burst_expands_and_returns"),
         BoomerangGameTests::aetherDiscSolarBurstExpandsAndReturns);
     map.put(
+        id("jade_chakram_blink_teleports_player_safely"),
+        BoomerangGameTests::jadeChakramBlinkTeleportsPlayerSafely);
+    map.put(
         id("gamerules_have_expected_defaults"), BoomerangGameTests::gamerulesHaveExpectedDefaults);
     map.put(
         id("wooden_boomerang_throws_and_returns"),
@@ -128,6 +131,36 @@ public final class BoomerangGameTests {
             helper.assertTrue(
                 player.getInventory().getItem(0).is(ModItems.LIGHT_DISC),
                 "expanded Aether Disc returned cleanly to slot 0"));
+  }
+
+  private static void jadeChakramBlinkTeleportsPlayerSafely(final GameTestHelper helper) {
+    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
+    player.setPos(start.x, start.y, start.z);
+    player.setYRot(0.0F);
+    player.setXRot(0.0F);
+    player.getInventory().setSelectedSlot(1);
+    player.getInventory().setItem(1, new ItemStack(ModItems.THORN_CHAKRAM));
+
+    ModItems.THORN_CHAKRAM.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+    final List<BoomerangEntity> spawned = nearbyBoomerangs(helper, start);
+    helper.assertValueEqual(spawned.size(), 1, "one Jade Chakram launched");
+    final BoomerangEntity chakram = spawned.getFirst();
+
+    helper.runAfterDelay(
+        3,
+        () -> {
+          final double movedDist = chakram.position().distanceTo(start);
+          helper.assertTrue(movedDist > 2.0, "Jade Chakram flew forward before blink");
+          helper.assertTrue(
+              chakram.triggerJadeBlink(helper.getLevel(), player), "Jade Blink succeeded");
+          helper.assertTrue(
+              player.position().distanceTo(start) > 2.0, "player teleported to chakram location");
+          helper.assertTrue(
+              player.getInventory().getItem(1).is(ModItems.THORN_CHAKRAM),
+              "Jade Chakram returned to slot 1 on blink");
+          helper.succeed();
+        });
   }
 
   private static void tierRangeProgressionScalesUpward(final GameTestHelper helper) {

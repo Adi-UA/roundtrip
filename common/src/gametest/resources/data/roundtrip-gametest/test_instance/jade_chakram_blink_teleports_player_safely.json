@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "function": "roundtrip-gametest:jade_chakram_blink_teleports_player_safely",
+  "environment": "minecraft:default",
+  "structure": "roundtrip-gametest:empty",
+  "max_ticks": 120,
+  "sky_access": false,
+  "padding": 0
+}
