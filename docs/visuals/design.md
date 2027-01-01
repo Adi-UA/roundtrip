@@ -32,4 +32,4 @@ Roundtrip uses human-made, open-licensed (CC0) sprites and sounds as its foundat
 
 ## Details for agents
 
-- Spec: [openspec/specs/boomerang-vfx/spec.md](../../openspec/specs/boomerang-vfx/spec.md)
+- Spec: [docs/openspec/specs/boomerang-vfx/spec.md](../openspec/specs/boomerang-vfx/spec.md)

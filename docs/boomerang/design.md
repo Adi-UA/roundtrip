@@ -62,5 +62,5 @@ Minecraft cannot stack items that have individual durability bars or different e
 
 ## Details for agents
 
-- Active change & pure-flight spec: [openspec/changes/boomerang-flight-core/specs/boomerang-flight/spec.md](../../openspec/changes/boomerang-flight-core/specs/boomerang-flight/spec.md)
-- Architecture & tradeoffs: [openspec/changes/boomerang-flight-core/approach.md](../../openspec/changes/boomerang-flight-core/approach.md)
+- Pure-flight spec: [docs/openspec/specs/boomerang-flight/spec.md](../openspec/specs/boomerang-flight/spec.md)
+- World integration spec: [docs/openspec/specs/boomerang-world/spec.md](../openspec/specs/boomerang-world/spec.md)

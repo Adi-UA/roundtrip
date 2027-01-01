@@ -37,5 +37,5 @@ In code, 95% of the mod lives once in `common/` (organized into `registry/`, `bo
 
 ## Details for agents
 
-- Main v1 plan: [openspec/plans/roundtrip-v1.md](../../openspec/plans/roundtrip-v1.md)
-- Active change: [openspec/changes/boomerang-flight-core/proposal.md](../../openspec/changes/boomerang-flight-core/proposal.md)
+- Main v1 plan: [docs/openspec/plans/roundtrip-v1.md](../openspec/plans/roundtrip-v1.md)
+- Specs: [boomerang-flight](../openspec/specs/boomerang-flight/spec.md) · [boomerang-world](../openspec/specs/boomerang-world/spec.md) · [boomerang-vfx](../openspec/specs/boomerang-vfx/spec.md)

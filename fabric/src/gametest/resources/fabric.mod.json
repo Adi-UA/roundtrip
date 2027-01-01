@@ -7,8 +7,7 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "com.roundtrip.fabric.gametest.RoundtripFabricGameTests",
-      "com.roundtrip.fabric.cinematic.CinematicWeaponSwings"
+      "com.roundtrip.fabric.gametest.RoundtripFabricGameTests"
     ],
     "fabric-client-gametest": [
       "com.roundtrip.fabric.gametest.RoundtripClientGameTest"

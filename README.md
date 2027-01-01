@@ -6,12 +6,12 @@
 
 <!-- Replace YOUR_MODRINTH_SLUG, YOUR_CURSEFORGE_ID, and YOUR_CURSEFORGE_SLUG once published -->
 [![CI](https://img.shields.io/github/actions/workflow/status/Adi-UA/roundtrip/ci.yml?branch=main&label=CI)](https://github.com/Adi-UA/roundtrip/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20%E2%80%93%2026.3-brightgreen.svg)](#downloads--releases)
 [![Modrinth](https://img.shields.io/modrinth/dt/YOUR_MODRINTH_SLUG?logo=modrinth&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)
 [![CurseForge](https://img.shields.io/curseforge/dt/YOUR_CURSEFORGE_ID?logo=curseforge&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/YOUR_CURSEFORGE_SLUG)
 
-**Throwable boomerangs and spinning discs for Minecraft 1.20.1 – 26.3, inspired by Terraria.**
+**Throwable boomerangs and spinning discs for Minecraft 1.20.1 – 26.3, inspired by Terraria and Necesse.**
 
 I'm primarily building Roundtrip for our private server, so it's tuned around how we like to play — that said, feedback, bug reports, and feature requests are always welcome! Throw a boomerang down a cave and catch it right back in your original hotbar slot, bounce a chakram around a corner, or juggle a stack of glowing discs through a crowd.
 
@@ -42,13 +42,13 @@ I'm primarily building Roundtrip for our private server, so it's tuned around ho
 
 ## In action (`v0.8` beta)
 
-*All clips are staged scenes recorded inside Minecraft 26.3 with the real mod. They use **Sodium**, **Iris** (*Complementary Reimagined*), **3D Skin Layers**, and [**Custom Player Animations**](https://modrinth.com/mod/cpa) by RazorPlay01 (CC BY-NC-SA 4.0) for the fighter movement. Roundtrip does not include these mods.*
+*All clips are staged scenes recorded inside Minecraft 26.3 with the real mod. They use **Sodium**, **Iris** (*Complementary Reimagined*), **3D Skin Layers**, and [**Custom Player Animations**](https://modrinth.com/mod/cpa) by RazorPlay01 for the fighter movement. Roundtrip does not include these mods.*
 
 | Solar Burst (*Aether Disc*) | Tidal Vortex (*Tideglass Disc*) |
 |---|---|
 | ![Aether Disc Solar Burst](media/gifs/solar_burst.gif) | ![Tideglass Disc Tidal Vortex](media/gifs/tidal_vortex.gif) |
 
-| Ricochet Blink (*Jade Chakram*) | Mid-Flight Duel (*Jade vs. Aether*) |
+| Ricochet Blink (*Jade Chakram*) | Supports Server PvP (*Jade vs. Aether*) |
 |---|---|
 | ![Jade Chakram Ricochet Blink](media/gifs/ricochet_blink.gif) | ![Jade vs Aether Duel](media/gifs/clash_of_rings.gif) |
 
@@ -96,7 +96,7 @@ Requires Java 21+ to launch Gradle (the toolchain provisions Java 25 automatical
 ./gradlew spotlessCheck :common:test :fabric:runGameTest :fabric:build :neoforge:build :forge:build
 ```
 
-More docs: [Overview & Design](docs/overview/design.md) · [Boomerangs & Flight](docs/boomerang/design.md) · [Visuals & Audio](docs/visuals/design.md) · [Credits](CREDITS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](TODO.md).
+More docs: [Overview & Design](docs/overview/design.md) · [Boomerangs & Flight](docs/boomerang/design.md) · [Visuals & Audio](docs/visuals/design.md) · [Credits](CREDITS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Features Being Explored](docs/roadmap.md).
 
 ## AI use & art credits
 
@@ -106,4 +106,4 @@ No art is generated from scratch by AI. All base sprites and sounds come from hu
 
 ## Feedback & license
 
-Spotted a bug or have an idea? Open an issue or pull request anytime. Code is MIT licensed ([LICENSE](LICENSE)); third-party art and audio keep their CC0 licenses ([CREDITS.md](CREDITS.md)).
+Spotted a bug or have an idea? Open an issue or pull request anytime. Code is Apache-2.0 licensed ([LICENSE](LICENSE), [NOTICE](NOTICE)); third-party art and audio keep their CC0 licenses ([CREDITS.md](CREDITS.md)).
