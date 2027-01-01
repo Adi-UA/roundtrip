@@ -16,10 +16,13 @@ Throw a boomerang down a cave, knock back a creeper, and catch it right back in 
 From the repository root (requires Java 21+ to launch Gradle; Gradle toolchain provisions Java 25 automatically):
 
 ```bash
-# Launch a live Minecraft 26.3 client
-./gradlew :fabric:runClient
-./gradlew :neoforge:runClient
-./gradlew :forge:runClient
+# Quick playtest launcher (defaults to fabric; also accepts neoforge or forge)
+./scripts/playtest.sh
+./scripts/playtest.sh neoforge
+./scripts/playtest.sh forge
+
+# Inside a Superflat Creative world, build the instant demo range & stock your hotbar:
+#   /function roundtrip:demo_arena
 
 # Run unit tests, in-world Fabric GameTests, formatting checks, and build all 3 loader JARs
 ./gradlew :common:test :fabric:runGameTest :fabric:build :neoforge:build :forge:build spotlessCheck
