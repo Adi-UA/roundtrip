@@ -8,13 +8,13 @@ Unmodified original downloads are kept in `art_source/` so anyone can verify the
 
 | Mod asset | Original work | Artist | License | Source URL | Local edits |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `textures/item/wooden_boomerang.png` | CC0 Ranged Icons (`32x32/boomerang.png`) | Fleurman (curated by AntumDeluge) | CC0 | https://opengameart.org/content/cc0-ranged-icons | Nearest-neighbor resize 32×32 → 16×16 |
-| `textures/item/enchanted_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | Nearest-neighbor resize 32×32 → 16×16; cyan-gold hue tint |
-| `textures/item/ice_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | Nearest-neighbor resize 32×32 → 16×16; frost-blue hue tint |
-| `textures/item/flamarang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | Nearest-neighbor resize 32×32 → 16×16; flame-amber hue tint |
-| `textures/item/thorn_chakram.png` | Idylwild's Aerial Arsenal (`Item Icons/chakrama.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | Nearest-neighbor resize 32×32 → 16×16; emerald-moss hue tint |
-| `textures/item/prismarine_disc.png` | Idylwild's Aerial Arsenal (`Item Icons/shuriken3a.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | Nearest-neighbor resize 32×32 → 16×16; aqua-prismarine hue tint |
-| `textures/item/light_disc.png` | Angel Weapons - Set (`64x64 Icons/Chakram.png`) | Cethiel | CC0 | https://opengameart.org/content/angel-weapons-set | Downscale 64×64 → 16×16; luminous cyan-white tint |
+| `textures/item/wooden_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | Original 32×32 hand-pixeled sprite with full RGBA transparency |
+| `textures/item/enchanted_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (royal blue & gold highlights) |
+| `textures/item/ice_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (frost cyan-white) |
+| `textures/item/flamarang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (crimson-amber & gold core) |
+| `textures/item/thorn_chakram.png` | Idylwild's Aerial Arsenal (`Item Icons/chakrama.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (emerald-moss) |
+| `textures/item/prismarine_disc.png` | Idylwild's Aerial Arsenal (`Item Icons/shuriken3a.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (aqua-prismarine) |
+| `textures/item/light_disc.png` | Angel Weapons - Set (`64x64 Icons/Chakram.png`) | Cethiel | CC0 | https://opengameart.org/content/angel-weapons-set | Nearest-neighbor downscale 64×64 → 32×32 RGBA; luminous cyan-white recolor |
 
 ## Sounds
 
