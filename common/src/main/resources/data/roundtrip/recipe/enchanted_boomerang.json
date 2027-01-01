@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "LBL",
+    " A "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "L": "minecraft:lapis_lazuli",
+    "B": "roundtrip:wooden_boomerang",
+    "A": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "roundtrip:enchanted_boomerang",
+    "count": 1
+  }
+}

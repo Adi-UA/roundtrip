@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "roundtrip:item/enchanted_boomerang"
+  }
+}

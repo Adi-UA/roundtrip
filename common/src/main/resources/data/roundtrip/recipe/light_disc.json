@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " E ",
+    "EDE",
+    " P "
+  ],
+  "key": {
+    "E": "minecraft:end_rod",
+    "D": "minecraft:diamond",
+    "P": "minecraft:prismarine_crystals"
+  },
+  "result": {
+    "id": "roundtrip:light_disc",
+    "count": 1
+  }
+}

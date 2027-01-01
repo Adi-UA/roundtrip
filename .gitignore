@@ -17,5 +17,5 @@ logs/
 *.log
 hs_err_pid*
 
-# Local scratch exports
-data/
+# Local scratch exports (root only; never ignore Minecraft data/ resources)
+/data/
