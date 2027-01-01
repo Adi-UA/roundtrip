@@ -1,0 +1,26 @@
+{
+  "item.boomerang.throw": {
+    "subtitle": "subtitles.roundtrip.boomerang.throw",
+    "sounds": [
+      "roundtrip:boomerang_throw"
+    ]
+  },
+  "entity.boomerang.bounce": {
+    "subtitle": "subtitles.roundtrip.boomerang.bounce",
+    "sounds": [
+      "roundtrip:boomerang_bounce"
+    ]
+  },
+  "entity.boomerang.hit": {
+    "subtitle": "subtitles.roundtrip.boomerang.hit",
+    "sounds": [
+      "roundtrip:boomerang_hit"
+    ]
+  },
+  "entity.boomerang.catch": {
+    "subtitle": "subtitles.roundtrip.boomerang.catch",
+    "sounds": [
+      "roundtrip:boomerang_catch"
+    ]
+  }
+}
