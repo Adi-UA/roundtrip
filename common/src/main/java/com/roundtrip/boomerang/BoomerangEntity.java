@@ -115,6 +115,10 @@ public class BoomerangEntity extends Entity {
   public void tick() {
     super.tick();
     if (!(level() instanceof ServerLevel serverLevel)) {
+      // Advance smoothly using Minecraft's native xo/yo/zo -> pos interpolation for silky 60+ FPS.
+      this.xo = getX();
+      this.yo = getY();
+      this.zo = getZ();
       setPos(position().add(getDeltaMovement()));
       clientTickEffect.accept(this);
       return;
@@ -157,11 +161,9 @@ public class BoomerangEntity extends Entity {
     handleMobCollisions(serverLevel, owner, prevPos, nextPos);
     setPos(nextPos.x, nextPos.y, nextPos.z);
     setDeltaMovement(nextVelocity);
-    // Force client motion sync whenever direction changes (wall bounce, turnaround, or homing
-    // curve).
-    if (nextVelocity.distanceToSqr(prevVelocity) > 1e-4) {
+    // Sync velocity on meaningful direction changes without hard-teleporting client interpolation.
+    if (nextVelocity.distanceToSqr(prevVelocity) > 0.02) {
       this.syncVelocity = true;
-      this.syncPosition = true;
     }
 
     if (flightState.caught()) {

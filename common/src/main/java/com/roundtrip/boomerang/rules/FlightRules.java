@@ -11,6 +11,9 @@ import java.util.Objects;
 public final class FlightRules {
   public static final double CATCH_RADIUS_BLOCKS = 1.25;
 
+  /** Blend factor per tick when curving velocity smoothly toward the thrower on return. */
+  private static final double RETURN_STEER_FACTOR = 0.45;
+
   private static final double MIN_VECTOR_LENGTH = 1e-9;
 
   private FlightRules() {}
@@ -189,7 +192,17 @@ public final class FlightRules {
           true);
     }
 
-    final Vec3 homingVelocity = toThrower.normalized().scale(stats.returnSpeed());
+    // Smoothly steer current velocity toward the thrower so turnarounds & post-bounce returns arc
+    // cleanly.
+    final Vec3 desiredVelocity = toThrower.normalized().scale(stats.returnSpeed());
+    final Vec3 blended =
+        current
+            .velocity()
+            .add(desiredVelocity.subtract(current.velocity()).scale(RETURN_STEER_FACTOR));
+    final Vec3 homingVelocity =
+        blended.length() < MIN_VECTOR_LENGTH
+            ? desiredVelocity
+            : blended.normalized().scale(Math.min(stats.returnSpeed(), blended.length()));
     final Vec3 nextPosition = current.position().add(homingVelocity);
     return new State(
         nextPosition,

@@ -20,7 +20,8 @@ import net.minecraft.world.level.Level;
  * BoomerangEntity} on right-click while remembering the source slot for return.
  */
 public class BoomerangItem extends Item {
-  private static final int STACKABLE_THROW_COOLDOWN_TICKS = 4;
+  private static final int SINGLE_THROW_COOLDOWN_TICKS = 8;
+  private static final int STACKABLE_THROW_COOLDOWN_TICKS = 5;
 
   private final BoomerangStats stats;
 
@@ -77,9 +78,9 @@ public class BoomerangItem extends Item {
       }
     }
 
-    if (stats.isStackable()) {
-      player.getCooldowns().addCooldown(held, STACKABLE_THROW_COOLDOWN_TICKS);
-    }
+    final int cooldownTicks =
+        stats.isStackable() ? STACKABLE_THROW_COOLDOWN_TICKS : SINGLE_THROW_COOLDOWN_TICKS;
+    player.getCooldowns().addCooldown(held, cooldownTicks);
     player.awardStat(Stats.ITEM_USED.get(this));
     return InteractionResult.SUCCESS;
   }

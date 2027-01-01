@@ -140,13 +140,19 @@ final class FlightRulesTest {
   }
 
   @Test
-  void returningBoomerangSteersTowardMovingThrowerAtReturnSpeed() {
+  void returningBoomerangSteersSmoothlyTowardMovingThrower() {
     final BoomerangStats stats = standardStats(); // returnSpeed = 2.5
     final State returning =
         new State(
-            new Vec3(10.0, 64.0, 0.0), new Vec3(2.0, 0.0, 0.0), Phase.RETURNING, 10.0, 0, 0, false);
+            new Vec3(10.0, 64.0, 0.0),
+            new Vec3(-2.5, 0.0, 0.0),
+            Phase.RETURNING,
+            10.0,
+            0,
+            0,
+            false);
 
-    // Tick 1: thrower is 10 blocks along -X -> velocity should be (-2.5, 0, 0), pos (7.5, 64, 0).
+    // Tick 1: already aligned toward ORIGIN along -X -> keeps full returnSpeed (-2.5, 0, 0).
     final State tick1 = FlightRules.step(returning, ORIGIN, stats);
     assertFalse(tick1.caught());
     assertEquals(-2.5, tick1.velocity().x(), EPSILON);
@@ -154,12 +160,13 @@ final class FlightRulesTest {
     assertEquals(0.0, tick1.velocity().z(), EPSILON);
     assertEquals(7.5, tick1.position().x(), EPSILON);
 
-    // Tick 2: thrower moves to (7.5, 64, 10) -> re-aims purely along +Z at returnSpeed 2.5.
+    // Tick 2: thrower moves to (7.5, 64, 10) -> velocity smoothly curves toward +Z without
+    // snapping.
     final State tick2 = FlightRules.step(tick1, new Vec3(7.5, 64.0, 10.0), stats);
     assertFalse(tick2.caught());
-    assertEquals(0.0, tick2.velocity().x(), EPSILON);
-    assertEquals(2.5, tick2.velocity().z(), EPSILON);
-    assertEquals(2.5, tick2.position().z(), EPSILON);
+    assertTrue(tick2.velocity().z() > 0.0, "velocity should bend toward moved thrower (+Z)");
+    assertTrue(tick2.velocity().x() < 0.0, "smooth curve retains part of prior -X momentum");
+    assertTrue(tick2.velocity().length() <= stats.returnSpeed() + EPSILON);
   }
 
   @Test
