@@ -37,9 +37,19 @@ def entries(lines: list[str]) -> list[str]:
     return grouped
 
 
+# Minecraft 1.21.1 logs this for every mod entity type on Fabric. The boomerang has no older save
+# format to upgrade, so it is harmless.
+KNOWN_HARMLESS = f"No data fixer registered for {MOD_ID}:"
+
+
 def is_problem(entry: str) -> bool:
     match = ENTRY_START.match(entry)
-    return bool(match) and match.group(1) in ("WARN", "ERROR") and MOD_ID in entry
+    return (
+        bool(match)
+        and match.group(1) in ("WARN", "ERROR")
+        and MOD_ID in entry
+        and KNOWN_HARMLESS not in entry
+    )
 
 
 def pump(stream, into: queue.Queue) -> None:
