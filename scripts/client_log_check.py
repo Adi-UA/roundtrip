@@ -5,7 +5,7 @@ client renderers change.
 
 Usage (from the repo root):
     python3 scripts/client_log_check.py                    # Fabric client
-    python3 scripts/client_log_check.py --loader neoforge  # NeoForge or Forge
+    python3 scripts/client_log_check.py --loader forge     # Forge
 """
 
 import argparse
@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 MOD_ID = "roundtrip"
-LOADERS = ("fabric", "neoforge", "forge")
+LOADERS = ("fabric", "forge")
 BOOT_TIMEOUT_SECONDS = 300
 LOADED_MARKER = "textures/atlas/blocks.png-atlas"
 SETTLE_SECONDS = 5

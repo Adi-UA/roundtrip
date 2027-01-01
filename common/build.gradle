@@ -1,7 +1,7 @@
-// Compiled against plain Minecraft (NeoForm), so nothing here can depend on a mod loader's API.
+// Compiled against plain Minecraft (MCP), so nothing here can depend on a mod loader's API.
 plugins {
 	id 'multiloader-common'
-	id 'net.neoforged.moddev'
+	id 'net.neoforged.moddev.legacyforge'
 }
 
 sourceSets {
@@ -15,13 +15,13 @@ sourceSets {
 		runtimeClasspath += main.output
 	}
 	test {
-		compileClasspath += gametest.output
-		runtimeClasspath += gametest.output
+		compileClasspath += gametest.output + client.output
+		runtimeClasspath += gametest.output + client.output
 	}
 }
 
-neoForge {
-	neoFormVersion = neo_form_version
+legacyForge {
+	mcpVersion = minecraft_version
 	addModdingDependenciesTo(sourceSets.client)
 	addModdingDependenciesTo(sourceSets.gametest)
 	addModdingDependenciesTo(sourceSets.test)

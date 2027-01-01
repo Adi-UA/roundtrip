@@ -16,11 +16,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 25 (toolchain)
+      - name: Set up Java 17 (toolchain)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 25
+          java-version: 17
 
       - name: Set up Java 21 (Gradle launcher)
         uses: actions/setup-java@v4
@@ -32,4 +32,4 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Check formatting, run tests, and build all loaders
-        run: ./gradlew spotlessCheck :common:test :fabric:runGameTest :fabric:build :neoforge:build :forge:build
+        run: ./gradlew spotlessCheck :common:test :fabric:runGameTest :fabric:build :forge:build

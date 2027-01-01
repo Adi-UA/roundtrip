@@ -1,6 +1,6 @@
 plugins {
 	id 'multiloader-loader'
-	id 'net.minecraftforge.gradle'
+	id 'net.neoforged.moddev.legacyforge'
 	id 'maven-publish'
 }
 
@@ -14,44 +14,37 @@ sourceSets {
 		runtimeClasspath += main.output
 	}
 }
-configurations {
-	gametestImplementation.extendsFrom implementation
-}
 
 commonSources('main')
 commonSources('client', 'main')
 commonSources('gametest')
 
-repositories {
-	minecraft.mavenizer(it)
-	maven fg.forgeMaven
-	maven fg.minecraftLibsMaven
-}
+legacyForge {
+	version = "${forge_minecraft_version}-${forge_version}"
+	addModdingDependenciesTo(sourceSets.gametest)
 
-dependencies {
-	implementation minecraft.dependency("net.minecraftforge:forge:${forge_minecraft_version}-${forge_version}")
-	annotationProcessor "net.minecraftforge:eventbus-validator:${eventbus_version}"
-	gametestAnnotationProcessor "net.minecraftforge:eventbus-validator:${eventbus_version}"
-}
-
-minecraft {
 	runs {
-		configureEach {
-			workingDir = rootProject.layout.projectDirectory.dir("run/forge-${it.name}")
-			systemProperty 'forge.enabledGameTestNamespaces', 'roundtrip-gametest'
+		client {
+			client()
+			gameDirectory = rootProject.file('run/forge-client')
 		}
-		register('client') {
-			if (System.getProperty('os.name').toLowerCase().contains('mac')) {
-				jvmArgs '-XstartOnFirstThread'
-			}
-		}
-		register('server') {
-			args '--nogui'
-		}
-		register('gameTestServer') {
-			args '--report', rootProject.file('build/gametest-forge-report.xml').absolutePath
+		server {
+			server()
+			gameDirectory = rootProject.file('run/forge-server')
+			programArgument '--nogui'
 		}
 	}
+
+	mods {
+		"${mod_id}" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+// Forge 47 runs with SRG names, so the released jar is renamed from Mojang's names.
+jar {
+	finalizedBy('reobfJar')
 }
 
 processResources {

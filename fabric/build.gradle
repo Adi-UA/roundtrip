@@ -1,6 +1,6 @@
 plugins {
 	id 'multiloader-loader'
-	id 'net.fabricmc.fabric-loom'
+	id 'net.fabricmc.fabric-loom-remap'
 	id 'maven-publish'
 }
 
@@ -25,41 +25,12 @@ loom {
 	}
 }
 
-tasks.withType(JavaExec).configureEach {
-	['roundtrip.cinematic', 'roundtrip.cinematic.scene', 'roundtrip.cinematic.hd'].each { prop ->
-		def val = System.getProperty(prop)
-		if (val != null) {
-			systemProperty(prop, val)
-		}
-	}
-}
-
-afterEvaluate {
-	if (Boolean.getBoolean('roundtrip.cinematic')) {
-		tasks.named('runClientGameTest').configure {
-			doFirst {
-				def srcRun = file('../run/fabric')
-				def dstRun = file('build/run/clientGameTest')
-				['mods', 'shaderpacks', 'config'].each { sub ->
-					def fromDir = new File(srcRun, sub)
-					if (fromDir.exists()) {
-						project.copy {
-							from fromDir
-							into new File(dstRun, sub)
-						}
-					}
-				}
-			}
-		}
-	}
-}
-
 fabricApi {
 	configureTests {
 		createSourceSet = true
 		modId = "roundtrip-gametest"
 		enableGameTests = true
-		enableClientGameTests = true
+		enableClientGameTests = false
 		eula = true
 	}
 }
@@ -69,10 +40,11 @@ commonSources('client')
 commonSources('gametest')
 
 dependencies {
-	// Minecraft 26.x ships unobfuscated, so mods use `implementation`, not `modImplementation`.
+	// Minecraft 1.20.1 ships obfuscated, so mod dependencies use the remapping mod* configurations.
 	minecraft "com.mojang:minecraft:${minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 }
 
 processResources {
