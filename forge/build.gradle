@@ -1,0 +1,85 @@
+plugins {
+	id 'multiloader-loader'
+	id 'net.minecraftforge.gradle'
+	id 'maven-publish'
+}
+
+base {
+	archivesName = "${mod_id}-forge"
+}
+
+sourceSets {
+	gametest {
+		compileClasspath += main.output
+		runtimeClasspath += main.output
+	}
+}
+configurations {
+	gametestImplementation.extendsFrom implementation
+}
+
+commonSources('main')
+commonSources('client', 'main')
+commonSources('gametest')
+
+repositories {
+	minecraft.mavenizer(it)
+	maven fg.forgeMaven
+	maven fg.minecraftLibsMaven
+}
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:${forge_minecraft_version}-${forge_version}")
+	annotationProcessor "net.minecraftforge:eventbus-validator:${eventbus_version}"
+	gametestAnnotationProcessor "net.minecraftforge:eventbus-validator:${eventbus_version}"
+}
+
+minecraft {
+	runs {
+		configureEach {
+			workingDir = rootProject.layout.projectDirectory.dir("run/forge-${it.name}")
+			systemProperty 'forge.enabledGameTestNamespaces', 'roundtrip-gametest'
+		}
+		register('client') {
+			if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+				jvmArgs '-XstartOnFirstThread'
+			}
+		}
+		register('server') {
+			args '--nogui'
+		}
+		register('gameTestServer') {
+			args '--report', rootProject.file('build/gametest-forge-report.xml').absolutePath
+		}
+	}
+}
+
+processResources {
+	def props = [
+		version: project.version,
+		minecraft_version_range: minecraft_version_range,
+		forge_version: forge_version,
+		data_pack_format: data_pack_format,
+		pack_description: 'Roundtrip resources'
+	]
+	inputs.properties props
+	filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+		expand props
+	}
+}
+
+processGametestResources {
+	def props = [data_pack_format: data_pack_format, pack_description: 'Roundtrip GameTests']
+	inputs.properties props
+	filesMatching('pack.mcmeta') {
+		expand props
+	}
+}
+
+publishing {
+	publications {
+		create('mavenJava', MavenPublication) {
+			from components.java
+		}
+	}
+}

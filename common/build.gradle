@@ -1,0 +1,56 @@
+// Compiled against plain Minecraft (NeoForm), so nothing here can depend on a mod loader's API.
+plugins {
+	id 'multiloader-common'
+	id 'net.neoforged.moddev'
+}
+
+sourceSets {
+	// Kept separate so the compiler catches shared code that accidentally touches a client class.
+	client {
+		compileClasspath += main.output
+		runtimeClasspath += main.output
+	}
+	gametest {
+		compileClasspath += main.output
+		runtimeClasspath += main.output
+	}
+	test {
+		compileClasspath += gametest.output
+		runtimeClasspath += gametest.output
+	}
+}
+
+neoForge {
+	neoFormVersion = neo_form_version
+	addModdingDependenciesTo(sourceSets.client)
+	addModdingDependenciesTo(sourceSets.gametest)
+	addModdingDependenciesTo(sourceSets.test)
+}
+
+dependencies {
+	testImplementation platform("org.junit:junit-bom:${junit_version}")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+	workingDir = rootProject.projectDir
+}
+
+// Expose each source set's Java and resource folders to the loader projects.
+['main', 'client', 'gametest'].each { name ->
+	def suffix = name.capitalize()
+	def java = configurations.create("commonJava${suffix}") {
+		canBeResolved = false
+		canBeConsumed = true
+	}
+	def resources = configurations.create("commonResources${suffix}") {
+		canBeResolved = false
+		canBeConsumed = true
+	}
+	artifacts {
+		add(java.name, sourceSets.getByName(name).java.sourceDirectories.singleFile)
+		add(resources.name, sourceSets.getByName(name).resources.sourceDirectories.singleFile)
+	}
+}
