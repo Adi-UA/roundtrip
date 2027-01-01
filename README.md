@@ -1,10 +1,34 @@
 # Roundtrip
 
+<!-- Replace YOUR_GITHUB_USER and YOUR_MODRINTH_SLUG once published -->
+[![CI](https://img.shields.io/github/actions/workflow/status/YOUR_GITHUB_USER/roundtrip/ci.yml?branch=main&label=CI)](https://github.com/YOUR_GITHUB_USER/roundtrip/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Minecraft](https://img.shields.io/badge/Minecraft-26.3-brightgreen.svg)](https://www.minecraft.net/)
+[![Loaders](https://img.shields.io/badge/Loaders-Fabric%20%7C%20NeoForge%20%7C%20Forge-orange.svg)](#architecture)
+[![Modrinth Version](https://img.shields.io/modrinth/v/YOUR_MODRINTH_SLUG?label=Modrinth&color=00AF5C)](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)
+[![Modrinth Downloads](https://img.shields.io/modrinth/dt/YOUR_MODRINTH_SLUG?label=Downloads&color=00AF5C)](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)
+
 **Throwable boomerangs and spinning discs for Minecraft 26.3, inspired by Terraria.**
 
 Throw a boomerang down a cave, knock back a creeper, and catch it right back in your original hotbar slot — or stack 3 **Tideglass Discs** or 5 glowing **Aether Discs** to juggle a steady barrage. Roundtrip ships for **Fabric**, **NeoForge**, and **Forge** on **Minecraft 26.3** from one shared `common/` codebase using a **zero-mixin** architecture, human-made CC0 art, and world gamerules for server/modpack tuning.
 
-## Weapons & features (v1)
+## Showcase (`v0.8` beta)
+
+*All clips below are captured in real Minecraft 26.3 gameplay with **Sodium**, **Iris** (*Complementary Reimagined*), **3D Skin Layers**, **Not Enough Animations**, and **Hold My Items**.*
+
+| Solar Burst (*Aether Disc*) | Tidal Vortex (*Tideglass Disc*) |
+|---|---|
+| ![Aether Disc Solar Burst](media/gifs/solar_burst.gif) | ![Tideglass Disc Tidal Vortex](media/gifs/tidal_vortex.gif) |
+
+| Ricochet Blink (*Jade Chakram*) | Clash of Rings (*Duel*) |
+|---|---|
+| ![Jade Chakram Ricochet Blink](media/gifs/ricochet_blink.gif) | ![Jade vs Aether Duel](media/gifs/clash_of_rings.gif) |
+
+| The Bank Shot (*Wooden & Starbound*) | Fire & Ice (*Cinderwing & Glacier*) |
+|---|---|
+| ![Canyon Wall Bank Shot](media/gifs/bank_shot.gif) | ![Fire and Ice Bridge Ambush](media/gifs/fire_and_ice.gif) |
+
+## Weapons & features (`v0.8` beta)
 
 - **Durable boomerangs** (accept vanilla melee enchantments + **Windthrow** and **Ricochet**):
   - **Wooden Boomerang** — compact starter weapon crafted from planks and sticks.
@@ -14,7 +38,7 @@ Throw a boomerang down a cave, knock back a creeper, and catch it right back in 
   - **Jade Chakram** — bounces off walls up to 4 times, poisons targets, and unlocks **Jade Blink**.
 - **Resonant stackable discs** (unbreakable, unenchantable):
   - **Tideglass Disc** — stacks to 3, bounces off walls twice, and unlocks **Tidal Vortex**.
-  - **Aether Disc** — stacks to 5, bounces off walls 3 times, glows brightly, and unlocks **Solar Burst**.
+  - **Aether Disc** — stacks to 5, bounces off walls 4 times, glows brightly, and unlocks **Solar Burst**.
 - **3 mid-flight special abilities** (press `R` while airborne, rebindable):
   - **Jade Blink** (*Jade Chakram*) — blink directly to the chakram's mid-flight position with a collision-safe arrival slash that poisons nearby foes.
   - **Tidal Vortex** (*Tideglass Disc*) — pull nearby foes inward into a swirling water vortex, slowing them and extinguishing fire.
