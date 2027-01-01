@@ -5,7 +5,9 @@
 - [ ] Live playtest in Minecraft 26.3 (`./gradlew :fabric:runClient`, `:neoforge:runClient`, `:forge:runClient`) and tune feel/particles/sounds by eye.
 - [ ] Add NeoForge and Forge GameTest runners mirroring `RoundtripFabricGameTests`.
 - [ ] Set up GitHub remote, CI workflow (build + test + GameTest), and Modrinth / CurseForge publishing.
-- [ ] Optional compatibility polish (Jade tooltips, advancements tab, chest loot table injections).
+- [ ] Route `ImpactRules` through full `EnchantmentHelper` hooks (Smite, Bane of Arthropods, modded enchantments) and add multi-part boss (`EnderDragonPart`) hit support.
+- [ ] Explore a v1.1 `Chain` enchantment (bouncing between nearby mobs in a crowd) and dungeon/ocean-ruin loot table injections.
+- [ ] Optional compatibility polish (Jade tooltips, advancements tab, LambDynamicLights integration).
 
 ## Completed (v1)
 
