@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "function": "roundtrip-gametest:survival_anvil_enchants_boomerangs_and_rejects_discs",
+  "environment": "minecraft:default",
+  "structure": "roundtrip-gametest:empty",
+  "max_ticks": 40,
+  "sky_access": false,
+  "padding": 0
+}
