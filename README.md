@@ -58,11 +58,11 @@ I'm primarily building Roundtrip for our private server, so it's tuned around ho
 
 ## Enchantments & in-game guide
 
-Durable boomerangs (Wooden through Jade Chakram) accept vanilla melee enchantments plus two custom enchantments; stackable discs (Tideglass & Aether) are unbreakable and unenchantable.
+Durable boomerangs (Wooden through Jade Chakram) accept vanilla melee and durability enchantments (**Sharpness**, **Smite**, **Bane of Arthropods**, **Knockback**, **Fire Aspect**, **Unbreaking**, **Mending**) plus two custom enchantments; stackable discs (Tideglass & Aether) are unbreakable and unenchantable for game balance reasons.
 
-- **Windthrow (I–III)** — adds `+20%` range and `+12%` flight speed per level.
-- **Ricochet (I–II)** — adds `+1` wall bounce per level (capped by the world gamerule).
-- **Roundtrip Guide** — a 6-page translatable in-game book covering every tier, mid-flight ability, and server gamerule.
+- **Windthrow (I–III)** — adds `+20%` range and `+12%` flight speed per level (enchanting table, librarian trades, loot chests).
+- **Ricochet (I–II)** — adds `+1` wall bounce per level (capped by the world gamerule; enchanting table, trades, loot).
+- **Roundtrip Guide** — a 6-page in-game book (craftable with a Book, Planks, and a Stick) covering every tier, mid-flight ability, and server gamerule.
 
 ## Built for modpacks
 

@@ -9,7 +9,7 @@ Minecraft has two great ways to fight: swords up close, and bows or crossbows fr
 1. **Early game — a reliable backup weapon.** On your first night, you craft a **Wooden Boomerang** from planks and sticks. You throw it down a dark tunnel, knock back a creeper before it hisses, and catch it right back in the same hotbar slot.
 2. **Mid game — elemental tools and corridor tricks.** As you explore caves, snowy biomes, jungles, and the Nether, you upgrade into specialized boomerangs: **Enchanted Boomerang** (faster, glowing starlight trail), **Ice Boomerang** (brief frost and slowness), **Flamarang** (sets targets alight and survives lava), and **Thorn Chakram** (ricochets off cave walls and applies short poison).
 3. **Mid-to-late game — juggling multiple discs.** Mid-game introduces your first **3-stack spinning disc**, letting you keep three discs in the air at once. Late-game culminates in the **Light Disc**, which stacks to **5**, glows brightly in dark caves, bounces off walls, and lets you maintain a rhythmic barrage.
-4. **Learning in-world.** A lore-friendly **Roundtrip Guide** explains each tier, why durable boomerangs accept enchantments while resonant stackable discs do not wear down, and how to land trick wall bounces.
+4. **Learning in-world.** An in-game **Roundtrip Guide** explains each tier, why durable boomerangs accept enchantments while resonant stackable discs stay unbreakable and unenchantable, and how to land trick wall bounces.
 
 ## How the mod is organized
 

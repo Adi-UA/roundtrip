@@ -31,8 +31,8 @@ Once a boomerang switches to returning, it homes smoothly toward your moving han
 
 ### 5. Stackable discs vs. durable boomerangs
 Minecraft cannot stack items that have individual durability bars or different enchantments. Instead of fighting Minecraft's inventory rules, Roundtrip turns that constraint into a clear progression split:
-- **Single boomerangs** wear down like vanilla tools and accept vanilla melee enchantments (Sharpness, Smite, Bane of Arthropods, Knockback, Fire Aspect, Looting, Unbreaking, Mending) plus **Windthrow** (range and speed) and **Ricochet** (wall bounces).
-- **Stackable discs** (the mid-game 3-stack disc and the late-game 5-stack Light Disc) have **no durability and cannot be enchanted**. Each throw launches one disc from the stack, so you can keep 3 or 5 discs flying at once, and each returning disc merges seamlessly back into the stack. The in-game guidebook explains this in-lore as self-mending resonant crystal and light.
+- **Single boomerangs** wear down like vanilla tools and accept enchanting-table and anvil melee/durability enchantments (Sharpness, Smite, Bane of Arthropods, Knockback, Fire Aspect, Unbreaking, Mending) plus **Windthrow** (range and speed) and **Ricochet** (wall bounces).
+- **Stackable discs** (Tideglass 3-stack and Aether 5-stack) have **no durability and cannot be enchanted** so stacks always merge cleanly without vanilla anvil `count > 1` or `REPAIR_COST` conflicts. Each throw launches one disc from the stack, so you can keep 3 or 5 discs flying at once, and each returning disc merges seamlessly back into the stack.
 
 ## The main parts
 

@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -37,12 +38,30 @@ public final class ImpactRules {
   private static final float FIRE_ASPECT_SECONDS_PER_LEVEL = 4.0F;
   private static final int POISON_TICKS = 80;
   private static final float KNOCKBACK_BONUS_PER_LEVEL = 0.5F;
+  private static final float SMITE_BONUS_PER_LEVEL = 2.5F;
+  private static final float BANE_BONUS_PER_LEVEL = 2.5F;
+  private static final int BANE_SLOWNESS_MIN_TICKS = 30;
+  private static final int BANE_SLOWNESS_EXTRA_TICKS_PER_LEVEL = 10;
+  private static final int BANE_SLOWNESS_AMPLIFIER = 3;
 
   private ImpactRules() {}
 
   /** Computes effective hit damage given base stats, damage multiplier %, and Sharpness level. */
   public static float effectiveDamage(
       final float baseDamage, final int damageMultiplierPercent, final int sharpnessLevel) {
+    return effectiveDamage(baseDamage, damageMultiplierPercent, sharpnessLevel, 0, 0);
+  }
+
+  /**
+   * Computes effective hit damage including Sharpness and target-specific Smite / Bane of
+   * Arthropods bonuses scaled by the world damage multiplier gamerule.
+   */
+  public static float effectiveDamage(
+      final float baseDamage,
+      final int damageMultiplierPercent,
+      final int sharpnessLevel,
+      final int smiteLevel,
+      final int baneOfArthropodsLevel) {
     if (!Float.isFinite(baseDamage) || baseDamage <= 0.0F) {
       throw new IllegalArgumentException("baseDamage must be positive, got " + baseDamage);
     }
@@ -50,11 +69,14 @@ public final class ImpactRules {
       throw new IllegalArgumentException(
           "damageMultiplierPercent must be positive, got " + damageMultiplierPercent);
     }
-    if (sharpnessLevel < 0) {
-      throw new IllegalArgumentException("sharpnessLevel must be non-negative");
+    if (sharpnessLevel < 0 || smiteLevel < 0 || baneOfArthropodsLevel < 0) {
+      throw new IllegalArgumentException("enchantment levels must be non-negative");
     }
     final float sharpnessBonus = sharpnessLevel > 0 ? 0.5F * sharpnessLevel + 0.5F : 0.0F;
-    return (baseDamage + sharpnessBonus) * (damageMultiplierPercent / 100.0F);
+    final float smiteBonus = smiteLevel * SMITE_BONUS_PER_LEVEL;
+    final float baneBonus = baneOfArthropodsLevel * BANE_BONUS_PER_LEVEL;
+    return (baseDamage + sharpnessBonus + smiteBonus + baneBonus)
+        * (damageMultiplierPercent / 100.0F);
   }
 
   /** Returns true when {@code targetId} is outside its per-mob hit cooldown at {@code tick}. */
@@ -77,10 +99,18 @@ public final class ImpactRules {
       final Vec3 projectileVelocity) {
     final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
     final int sharpness = enchantmentLevel(level, weaponStack, Enchantments.SHARPNESS);
+    final int smite =
+        target.typeHolder().is(EntityTypeTags.SENSITIVE_TO_SMITE)
+            ? enchantmentLevel(level, weaponStack, Enchantments.SMITE)
+            : 0;
+    final int bane =
+        target.typeHolder().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS)
+            ? enchantmentLevel(level, weaponStack, Enchantments.BANE_OF_ARTHROPODS)
+            : 0;
     final int knockbackLevel = enchantmentLevel(level, weaponStack, Enchantments.KNOCKBACK);
     final int fireAspect = enchantmentLevel(level, weaponStack, Enchantments.FIRE_ASPECT);
 
-    final float damage = effectiveDamage(stats.damage(), damagePercent, sharpness);
+    final float damage = effectiveDamage(stats.damage(), damagePercent, sharpness, smite, bane);
     final DamageSource source =
         owner instanceof Player player
             ? level.damageSources().playerAttack(player)
@@ -97,7 +127,7 @@ public final class ImpactRules {
         stats.knockback() + knockbackLevel * KNOCKBACK_BONUS_PER_LEVEL,
         source,
         damage);
-    applyHitEffect(target, stats.hitEffect(), fireAspect);
+    applyHitEffect(level, target, stats.hitEffect(), fireAspect, bane);
     spawnHitBurst(level, target, stats.hitEffect());
     level.playSound(
         null,
@@ -142,7 +172,11 @@ public final class ImpactRules {
   }
 
   private static void applyHitEffect(
-      final LivingEntity target, final BoomerangStats.HitEffect effect, final int fireAspectLevel) {
+      final ServerLevel level,
+      final LivingEntity target,
+      final BoomerangStats.HitEffect effect,
+      final int fireAspectLevel,
+      final int baneOfArthropodsLevel) {
     switch (effect) {
       case FROST -> {
         target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, FROST_SLOWNESS_TICKS, 1));
@@ -156,6 +190,17 @@ public final class ImpactRules {
     }
     if (effect != BoomerangStats.HitEffect.FIRE && fireAspectLevel > 0) {
       target.igniteForSeconds(fireAspectLevel * FIRE_ASPECT_SECONDS_PER_LEVEL);
+    }
+    if (baneOfArthropodsLevel > 0) {
+      final int extraTicks =
+          baneOfArthropodsLevel > 1
+              ? level
+                  .getRandom()
+                  .nextInt((baneOfArthropodsLevel - 1) * BANE_SLOWNESS_EXTRA_TICKS_PER_LEVEL + 1)
+              : 0;
+      target.addEffect(
+          new MobEffectInstance(
+              MobEffects.SLOWNESS, BANE_SLOWNESS_MIN_TICKS + extraTicks, BANE_SLOWNESS_AMPLIFIER));
     }
   }
 
