@@ -118,8 +118,9 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
       poseStack.pushPose();
       poseStack.translate(0.0F, FIRST_RING_Y + i * RING_Y_SPACING, 0.0F);
       final float tiltSign = (i % 2 == 0) ? 1.0F : -1.0F;
-      poseStack.rotateDegrees(Axis.XP, RING_TILT_DEGREES * tiltSign);
-      poseStack.rotateDegrees(Axis.YP, ageInTicks * RING_SPIN_SPEED * spinDir + i * 55.0F);
+      poseStack.mulPose(Axis.XP.rotationDegrees(RING_TILT_DEGREES * tiltSign));
+      poseStack.mulPose(
+          Axis.YP.rotationDegrees(ageInTicks * RING_SPIN_SPEED * spinDir + i * 55.0F));
       final float radius = RING_RADIUS + i * 0.014F;
 
       collector.submitCustomGeometry(

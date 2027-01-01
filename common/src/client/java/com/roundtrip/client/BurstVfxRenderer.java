@@ -448,7 +448,7 @@ public final class BurstVfxRenderer {
     final float half = size * 0.5F;
     poseStack.pushPose();
     poseStack.translate(ox, oy, oz);
-    poseStack.rotate(camera.orientation);
+    poseStack.mulPose(camera.orientation);
     collector.submitCustomGeometry(
         poseStack,
         NEBULA_RENDER_TYPE,
@@ -487,8 +487,8 @@ public final class BurstVfxRenderer {
     }
     poseStack.pushPose();
     poseStack.translate(ox, oy, oz);
-    poseStack.rotateDegrees(Axis.XP, tiltDegrees);
-    poseStack.rotateDegrees(Axis.YP, spinDegrees);
+    poseStack.mulPose(Axis.XP.rotationDegrees(tiltDegrees));
+    poseStack.mulPose(Axis.YP.rotationDegrees(spinDegrees));
     collector.submitCustomGeometry(
         poseStack,
         RING_RENDER_TYPE,
