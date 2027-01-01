@@ -12,9 +12,9 @@ Unmodified original downloads are kept in `art_source/` so anyone can verify the
 | `textures/item/enchanted_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (royal blue & gold highlights) |
 | `textures/item/ice_boomerang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (frost cyan-white) |
 | `textures/item/flamarang.png` | Idylwild's Aerial Arsenal (`Item Icons/boomerang.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (crimson-amber & gold core) |
-| `textures/item/thorn_chakram.png` | Idylwild's Aerial Arsenal (`Item Icons/chakrama.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (emerald-moss) |
-| `textures/item/prismarine_disc.png` | Idylwild's Aerial Arsenal (`Item Icons/shuriken3a.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette recolor (aqua-prismarine) |
-| `textures/item/light_disc.png` | Angel Weapons - Set (`64x64 Icons/Chakram.png`) | Cethiel | CC0 | https://opengameart.org/content/angel-weapons-set | Nearest-neighbor downscale 64×64 → 32×32 RGBA; luminous cyan-white recolor |
+| `textures/item/thorn_chakram.png` | Idylwild's Aerial Arsenal (`Item Icons/chakrama.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette ramp (vibrant emerald-lime with dark moss outline) |
+| `textures/item/prismarine_disc.png` | Idylwild's Aerial Arsenal (`Item Icons/shuriken1a.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette ramp (deep ocean teal to sea-lantern aqua) |
+| `textures/item/light_disc.png` | Idylwild's Aerial Arsenal (`Item Icons/shuriken2b.png`) | Idylwild | CC0 | https://opengameart.org/content/idylwilds-aerial-arsenal | 32×32 RGBA palette ramp (luminous sky-cyan to glowing white-gold core) |
 
 ## Sounds
 
