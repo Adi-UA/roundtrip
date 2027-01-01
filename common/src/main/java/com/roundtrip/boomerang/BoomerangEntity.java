@@ -55,6 +55,8 @@ public class BoomerangEntity extends Entity {
       SynchedEntityData.defineId(BoomerangEntity.class, EntityDataSerializers.BOOLEAN);
   private static final EntityDataAccessor<Integer> DATA_BURST_AGE =
       SynchedEntityData.defineId(BoomerangEntity.class, EntityDataSerializers.INT);
+  private static final EntityDataAccessor<Boolean> DATA_CAUGHT =
+      SynchedEntityData.defineId(BoomerangEntity.class, EntityDataSerializers.BOOLEAN);
 
   private static final double LAUNCH_EYE_OFFSET_Y = 0.15;
   private static final double RETURN_HAND_OFFSET_Y = 0.35;
@@ -70,6 +72,8 @@ public class BoomerangEntity extends Entity {
   private static final int MAX_RICOCHET_LEVEL = 16;
   private static final int MAX_BOUNCE_SUBSTEPS = 3;
   private static final int CATCH_GLIDE_TICKS = 2;
+  private static final int MAX_BURST_VFX_TICKS = 28;
+  private static final double EXPANDED_RENDER_DISTANCE_SQR = 128.0 * 128.0;
 
   private static Consumer<BoomerangEntity> clientTickEffect = ignored -> {};
 
@@ -135,6 +139,18 @@ public class BoomerangEntity extends Entity {
 
   public int burstAgeTicks() {
     return this.entityData.get(DATA_BURST_AGE);
+  }
+
+  public boolean isCaughtVisualOnly() {
+    return this.entityData.get(DATA_CAUGHT);
+  }
+
+  @Override
+  public boolean shouldRenderAtSqrDistance(final double distanceSqr) {
+    if (isExpanded()) {
+      return distanceSqr < EXPANDED_RENDER_DISTANCE_SQR;
+    }
+    return super.shouldRenderAtSqrDistance(distanceSqr);
   }
 
   @Nullable
@@ -241,6 +257,7 @@ public class BoomerangEntity extends Entity {
     builder.define(DATA_ITEM_STACK, new ItemStack(ModItems.WOODEN_BOOMERANG));
     builder.define(DATA_EXPANDED, false);
     builder.define(DATA_BURST_AGE, 0);
+    builder.define(DATA_CAUGHT, false);
   }
 
   @Override
@@ -271,17 +288,38 @@ public class BoomerangEntity extends Entity {
     }
 
     final Vec3 handTarget = owner.getEyePosition().subtract(0.0, RETURN_HAND_OFFSET_Y, 0.0);
-    // Item is already returned once catch glide starts; finish visual glide before owner checks.
+    // Item is already returned once catch glide starts; finish visual glide and any active burst.
     if (catchGlideTicksRemaining >= 0) {
-      if (!owner.isAlive()
-          || isOwnerOutOfReach(serverLevel, owner)
-          || catchGlideTicksRemaining == 0) {
-        discard();
+      if (isExpanded()) {
+        final int nextBurstAge = burstAgeTicks() + 1;
+        this.entityData.set(DATA_BURST_AGE, nextBurstAge);
+        final boolean isAether = renderedItem().is(ModItems.LIGHT_DISC);
+        if (nextBurstAge == ExpandRules.CLIMAX_DELAY_TICKS) {
+          if (isAether) {
+            ExpandRules.applySolarBurst(serverLevel, this, owner, effectiveStats, lastHitTickByMob);
+          } else {
+            ExpandRules.applyTidalVortex(
+                serverLevel, this, owner, effectiveStats, lastHitTickByMob);
+          }
+        } else if (nextBurstAge == ExpandRules.TAIL_DELAY_TICKS) {
+          ExpandRules.playHarmonicTail(serverLevel, position(), isAether);
+        }
+      }
+      if (catchGlideTicksRemaining > 0) {
+        if (!owner.isAlive() || isOwnerOutOfReach(serverLevel, owner)) {
+          discard();
+          return;
+        }
+        setPos(handTarget.x, handTarget.y, handTarget.z);
+        setDeltaMovement(Vec3.ZERO);
+        catchGlideTicksRemaining--;
         return;
       }
-      setPos(handTarget.x, handTarget.y, handTarget.z);
-      setDeltaMovement(Vec3.ZERO);
-      catchGlideTicksRemaining--;
+      // Blade is back in hand; keep the world-anchored burst alive until its fade completes.
+      this.entityData.set(DATA_CAUGHT, true);
+      if (!isExpanded() || burstAgeTicks() >= MAX_BURST_VFX_TICKS) {
+        discard();
+      }
       return;
     }
 

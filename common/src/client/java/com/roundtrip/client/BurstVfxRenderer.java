@@ -7,22 +7,24 @@ import com.roundtrip.Roundtrip;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import org.joml.Matrix4f;
 
 /**
- * Renders distinct, organic 3D world-space burst visuals following three-beat VFX pacing
- * (Anticipation -> Incandescent Climax -> Color-Cooling Dissipation) and strict value hierarchy
- * (high-contrast primary rings leading softer secondary nebula mist):
+ * Renders distinct, volumetric 3D world-space burst visuals anchored at the detonation point:
  *
  * <ul>
- *   <li><b>Aether Disc (Solar Burst):</b> Crisp inward compression wind-up, incandescent core flash
- *       at climax, horizontal spiraling golden rings cooling from white-gold to amber to twilight
- *       violet, framed by a restrained multi-tone feathered nebula canopy.
- *   <li><b>Tideglass Disc (Tidal Vortex):</b> Distinct vertical spinning ocean-maelstrom funnel
- *       tightening inward, cooling from sea-foam white to aquamarine to deep abyssal sapphire.
+ *   <li><b>Aether Disc (Solar Burst):</b> 3-tick inward anticipation, single camera-facing climax
+ *       core flash at tick 3, horizontal annulus + vertical lip calligraphic rings with variable
+ *       brushstroke width and 6x tiled scrolling UVs (reaching 7.5 blocks within 2 ticks of hit),
+ *       framed by staggered camera-facing feathered nebula puffs.
+ *   <li><b>Tideglass Disc (Tidal Vortex):</b> 3-tick water-intake anticipation, synchronized climax
+ *       flash at tick 3, and 5 continuous helical cyclone ribbons spiraling along a true ocean
+ *       funnel (dark sapphire inner helix behind bright sea-foam outer edges, base spinning faster
+ *       than top).
  * </ul>
  */
 public final class BurstVfxRenderer {
@@ -33,31 +35,46 @@ public final class BurstVfxRenderer {
   private static final RenderType RING_RENDER_TYPE =
       RenderTypes.entityTranslucentEmissive(RING_ARC_TEXTURE);
 
-  public static final float MAX_VFX_DURATION_TICKS = 26.0F;
-  private static final float ANTICIPATION_TICKS = 2.5F;
+  public static final float MAX_VFX_DURATION_TICKS = 27.0F;
+  private static final float CLIMAX_TICK = 3.0F;
   private static final float CLIMAX_FLASH_TICKS = 3.5F;
   private static final float AETHER_HOLD_END = 10.5F;
   private static final float TIDE_HOLD_END = 8.5F;
   private static final float SHRINK_DURATION = 5.0F;
   private static final int RING_SEGMENTS = 48;
+  private static final int HELIX_SEGMENTS = 32;
+  private static final float RING_UV_TILES = 6.0F;
 
-  // Aether Disc color-cooling ramp: incandescent peak -> sunlit gold -> warm coral -> cool twilight
+  // Aether Disc color-cooling ramp
   private static final int SOLAR_INCANDESCENT = 0xFFFDF2;
   private static final int SOLAR_GOLD = 0xFFBE4F;
   private static final int SOLAR_CORAL = 0xFF7D4A;
   private static final int COSMIC_INDIGO = 0x5B7FFF;
   private static final int COSMIC_VIOLET = 0x8F63E6;
 
-  // Tideglass Disc color-cooling ramp: sea-foam flash -> luminous aqua -> deep abyssal sapphire
+  // Tideglass Disc color-cooling ramp
   private static final int TIDE_FLASH = 0xF2FFFE;
   private static final int TIDE_AQUA = 0x4CE6DC;
-  private static final int TIDE_SAPPHIRE = 0x1E6DA8;
+  private static final int TIDE_SAPPHIRE = 0x164E85;
+
+  // Staggered camera-facing nebula puff offsets (x, y, z, size, colorIndex)
+  private static final float[][] AETHER_PUFFS = {
+    {0.0F, 1.4F, 0.0F, 5.2F, 0.0F},
+    {3.4F, 2.0F, -2.2F, 5.8F, 0.0F},
+    {-3.6F, 2.4F, 2.0F, 6.0F, 1.0F},
+    {2.0F, 3.4F, 3.8F, 6.4F, 1.0F},
+    {-2.8F, 3.8F, -3.4F, 6.6F, 2.0F},
+    {5.2F, 2.6F, 1.6F, 5.6F, 2.0F},
+    {-5.0F, 2.8F, -1.2F, 5.8F, 2.0F},
+    {0.8F, 5.2F, -1.8F, 7.0F, 3.0F},
+    {-1.4F, 5.6F, 2.4F, 7.2F, 3.0F},
+  };
 
   private BurstVfxRenderer() {}
 
   /**
-   * Animates the disc scale: brief anticipation squash, dramatic swell during the mid-air hold, and
-   * smooth shrink back to normal size before returning to the player's hand.
+   * Animates the disc scale: holds anticipation squash all the way to {@code CLIMAX_TICK}, snaps
+   * outward on detonation, and tapers back down to 1.0x before returning to the player's hand.
    */
   public static float computeDynamicBladeScale(
       final BoomerangVisualProfile profile, final boolean expanded, final float burstAge) {
@@ -68,15 +85,16 @@ public final class BurstVfxRenderer {
     final float peakMult = isAether ? 3.10F : 2.35F;
     final float holdEnd = isAether ? AETHER_HOLD_END : TIDE_HOLD_END;
 
-    if (burstAge < ANTICIPATION_TICKS) {
-      final float windup = burstAge / ANTICIPATION_TICKS;
-      return profile.renderScale() * (1.0F - 0.22F * (float) Math.sin(windup * Math.PI));
+    if (burstAge < CLIMAX_TICK) {
+      // Hold compression all the way to the climax frame instead of releasing early.
+      final float windup = burstAge / CLIMAX_TICK;
+      return profile.renderScale() * (1.0F - 0.24F * (float) Math.sin(windup * Math.PI * 0.5));
     }
     if (burstAge <= holdEnd) {
-      final float expandT = Math.clamp((burstAge - ANTICIPATION_TICKS) / 4.0F, 0.0F, 1.0F);
+      final float expandT = Math.clamp((burstAge - CLIMAX_TICK) / 3.0F, 0.0F, 1.0F);
       final float inv = 1.0F - expandT;
       final float eased = 1.0F - inv * inv * inv * inv;
-      return profile.renderScale() * (1.0F + (peakMult - 1.0F) * eased);
+      return profile.renderScale() * (0.76F + (peakMult - 0.76F) * eased);
     }
     final float shrinkT = Math.clamp((burstAge - holdEnd) / SHRINK_DURATION, 0.0F, 1.0F);
     final float eased = shrinkT * shrinkT;
@@ -86,6 +104,7 @@ public final class BurstVfxRenderer {
   public static void submitBurst(
       final PoseStack poseStack,
       final SubmitNodeCollector collector,
+      final CameraRenderState camera,
       final boolean isAetherSolar,
       final float burstAge,
       final double bladeYOffset) {
@@ -93,270 +112,330 @@ public final class BurstVfxRenderer {
       return;
     }
     if (isAetherSolar) {
-      submitAetherSolarBurst(poseStack, collector, burstAge, bladeYOffset);
+      submitAetherSolarBurst(poseStack, collector, camera, burstAge, bladeYOffset);
     } else {
-      submitTideglassMaelstrom(poseStack, collector, burstAge, bladeYOffset);
+      submitTideglassMaelstrom(poseStack, collector, camera, burstAge, bladeYOffset);
     }
   }
 
   private static void submitAetherSolarBurst(
       final PoseStack poseStack,
       final SubmitNodeCollector collector,
+      final CameraRenderState camera,
       final float burstAge,
       final double bladeYOffset) {
-    // Beat 1 — Anticipation: tight inward compression ring signaling imminent detonation.
-    if (burstAge < ANTICIPATION_TICKS) {
-      final float t = burstAge / ANTICIPATION_TICKS;
-      final float radius = 2.6F * (1.0F - t * t) + 0.30F;
+    // Beat 1 (0..3 ticks): Tight inward compression annulus building to climax.
+    if (burstAge < CLIMAX_TICK) {
+      final float t = burstAge / CLIMAX_TICK;
+      final float radius = 2.6F * (1.0F - t * t) + 0.35F;
       final int alpha = Math.clamp((int) (t * 235.0F), 0, 255);
-      submitCalligraphicRing(
+      submitCalligraphicAnnulus(
           poseStack,
           collector,
           0.0,
-          bladeYOffset,
+          bladeYOffset + 0.1,
           0.0,
           radius,
-          0.18F,
+          0.32F,
+          0.14F,
           0.0F,
-          burstAge * 30.0F,
-          4,
-          0.05F,
+          burstAge * 26.0F,
+          burstAge * 0.35F,
+          3,
           SOLAR_INCANDESCENT,
           alpha);
       return;
     }
 
-    final float age = burstAge - ANTICIPATION_TICKS;
-    final float totalLife = MAX_VFX_DURATION_TICKS - ANTICIPATION_TICKS;
+    final float age = burstAge - CLIMAX_TICK;
+    final float totalLife = MAX_VFX_DURATION_TICKS - CLIMAX_TICK;
     final float lifeProgress = Math.clamp(age / totalLife, 0.0F, 1.0F);
-    final float envelope = fastInSlowOut(age, 2.0F, totalLife);
+    // Razor-sharp 0.5-tick snap into full alpha at climax, then graceful dissipation.
+    final float envelope = fastInSlowOut(age, 0.5F, totalLife);
     if (envelope < 0.015F) {
       return;
     }
 
-    // Beat 2 — Climax Core Flash: brief incandescent burst at detonation frame (0..3.5 ticks).
+    // Beat 2: Single camera-facing incandescent core flash at detonation frame (no plus-sign).
     if (age < CLIMAX_FLASH_TICKS) {
-      final float flashT = age / CLIMAX_FLASH_TICKS;
-      final float flashInv = 1.0F - flashT;
-      final float flashSize = 3.2F + flashT * 5.2F;
-      final int flashAlpha = Math.clamp((int) (flashInv * flashInv * 220.0F), 0, 255);
-      submitNebulaSheet(
+      final float flashInv = 1.0F - age / CLIMAX_FLASH_TICKS;
+      final float flashSize = 3.8F + (1.0F - flashInv) * 5.0F;
+      final int flashAlpha = Math.clamp((int) (flashInv * flashInv * 235.0F), 0, 255);
+      submitBillboardPuff(
           poseStack,
           collector,
+          camera,
           0.0,
-          bladeYOffset + 0.4,
+          bladeYOffset + 0.35,
           0.0,
           flashSize,
-          90.0F,
-          age * 14.0F,
-          SOLAR_INCANDESCENT,
-          flashAlpha);
-      submitNebulaSheet(
-          poseStack,
-          collector,
-          0.0,
-          bladeYOffset + 0.4,
-          0.0,
-          flashSize * 0.85F,
-          0.0F,
-          age * 18.0F,
           SOLAR_INCANDESCENT,
           flashAlpha);
     }
 
-    // Fast quartic pop outward, then graceful deceleration ("fast in, slow out").
-    final float expandT = Math.min(1.0F, age / 12.0F);
-    final float invExpand = 1.0F - expandT;
-    final float fastPop = 1.0F - invExpand * invExpand * invExpand * invExpand;
+    // Fast shockwave expansion: reaches 7.5-block hitbox within ~2.5 ticks and stops cleanly at
+    // 7.5.
+    final float hitExpand = Math.min(1.0F, age / 2.6F);
+    final float invHit = 1.0F - hitExpand;
+    final float fastPop = 1.0F - invHit * invHit * invHit;
+    final float leadRadius = 0.9F + fastPop * 6.55F; // caps cleanly at ~7.45 blocks
 
-    // Color-cooling curve: peak white-gold -> sunlit gold -> warm coral -> cool twilight violet.
+    // Color-cooling curve: incandescent peak -> sunlit gold -> warm coral -> cool twilight violet.
     final int primaryColor =
-        lifeProgress < 0.25F
-            ? lerpRgb(SOLAR_INCANDESCENT, SOLAR_GOLD, lifeProgress / 0.25F)
-            : lerpRgb(SOLAR_GOLD, SOLAR_CORAL, (lifeProgress - 0.25F) / 0.75F);
+        lifeProgress < 0.22F
+            ? lerpRgb(SOLAR_INCANDESCENT, SOLAR_GOLD, lifeProgress / 0.22F)
+            : lerpRgb(SOLAR_GOLD, SOLAR_CORAL, (lifeProgress - 0.22F) / 0.78F);
     final int secondaryColor =
-        lifeProgress < 0.45F
-            ? lerpRgb(SOLAR_GOLD, SOLAR_CORAL, lifeProgress / 0.45F)
-            : lerpRgb(SOLAR_CORAL, COSMIC_VIOLET, (lifeProgress - 0.45F) / 0.55F);
+        lifeProgress < 0.42F
+            ? lerpRgb(SOLAR_GOLD, SOLAR_CORAL, lifeProgress / 0.42F)
+            : lerpRgb(SOLAR_CORAL, COSMIC_VIOLET, (lifeProgress - 0.42F) / 0.58F);
 
-    // Primary Leader Shapes (highest brightness & crispest silhouette): 3 spiraling rings.
-    final int primaryAlpha = Math.clamp((int) (envelope * 245.0F), 0, 255);
-    submitCalligraphicRing(
+    // Primary Leader Shapes: 3 horizontal annulus + vertical-lip calligraphic rings (reads from all
+    // angles, variable brushstroke width, 6x tiled scrolling UVs).
+    final int ringAlpha = Math.clamp((int) (envelope * 245.0F), 0, 255);
+    submitCalligraphicAnnulus(
         poseStack,
         collector,
         0.0,
         bladeYOffset + 0.15,
         0.0,
-        1.2F + fastPop * 7.2F,
-        0.24F * (0.55F + 0.45F * (1.0F - lifeProgress)),
+        leadRadius,
+        0.75F * (0.45F + 0.55F * (1.0F - lifeProgress)),
+        0.22F,
         4.0F,
-        age * 12.0F,
+        age * 9.0F,
+        age * 0.28F,
         3,
-        0.07F,
         primaryColor,
-        primaryAlpha);
-    submitCalligraphicRing(
+        ringAlpha);
+    submitCalligraphicAnnulus(
         poseStack,
         collector,
-        0.45 * fastPop,
-        bladeYOffset + 0.55,
-        -0.35 * fastPop,
-        1.0F + fastPop * 5.4F,
-        0.19F,
-        -10.0F,
-        -age * 16.0F + 40.0F,
-        4,
-        0.08F,
-        secondaryColor,
-        (int) (primaryAlpha * 0.82F));
-    submitCalligraphicRing(
-        poseStack,
-        collector,
-        -0.40 * fastPop,
-        bladeYOffset + 1.05,
         0.40 * fastPop,
-        0.85F + fastPop * 3.9F,
-        0.15F,
-        15.0F,
-        age * 20.0F + 110.0F,
+        bladeYOffset + 0.60,
+        -0.30 * fastPop,
+        0.8F + fastPop * 4.8F,
+        0.58F,
+        0.18F,
+        -11.0F,
+        -age * 13.0F + 45.0F,
+        -age * 0.34F,
+        4,
+        secondaryColor,
+        (int) (ringAlpha * 0.82F));
+    submitCalligraphicAnnulus(
+        poseStack,
+        collector,
+        -0.35 * fastPop,
+        bladeYOffset + 1.15,
+        0.35 * fastPop,
+        0.7F + fastPop * 3.4F,
+        0.45F,
+        0.14F,
+        16.0F,
+        age * 16.0F + 110.0F,
+        age * 0.40F,
         5,
-        0.06F,
         COSMIC_VIOLET,
-        (int) (primaryAlpha * 0.65F));
+        (int) (ringAlpha * 0.64F));
 
-    // Secondary Atmospheric Mist (deliberately lower value/opacity so rings stay the crisp leader).
-    final float nebulaSpread = 0.52F + 0.48F * fastPop;
-    final int innerMistRgb = lerpRgb(SOLAR_GOLD, SOLAR_CORAL, lifeProgress);
-    final int outerMistRgb = lerpRgb(COSMIC_INDIGO, COSMIC_VIOLET, lifeProgress);
-    submitNebulaSheet(
-        poseStack,
-        collector,
-        0.0,
-        bladeYOffset + 1.4 + age * 0.05,
-        0.0,
-        14.0F * nebulaSpread,
-        74.0F,
-        age * 1.9F,
-        innerMistRgb,
-        Math.clamp((int) (envelope * 115.0F), 0, 255));
-    submitNebulaSheet(
-        poseStack,
-        collector,
-        2.4 * nebulaSpread,
-        bladeYOffset + 3.0 + age * 0.07,
-        -1.8 * nebulaSpread,
-        19.5F * nebulaSpread,
-        82.0F,
-        -age * 1.4F + 55.0F,
-        outerMistRgb,
-        Math.clamp((int) (envelope * 95.0F), 0, 255));
-    submitNebulaSheet(
-        poseStack,
-        collector,
-        -2.6 * nebulaSpread,
-        bladeYOffset + 4.6 + age * 0.09,
-        2.2 * nebulaSpread,
-        23.0F * nebulaSpread,
-        78.0F,
-        age * 1.1F + 140.0F,
-        COSMIC_VIOLET,
-        Math.clamp((int) (envelope * 85.0F), 0, 255));
+    // Secondary Atmospheric Canopy: 9 camera-facing feathered nebula puffs at staggered depths
+    // (never collapse to thin lines from the side, lower alpha so golden rings stay the leader).
+    final float spread = 0.50F + 0.50F * fastPop;
+    final int goldMist = lerpRgb(SOLAR_GOLD, SOLAR_CORAL, lifeProgress);
+    final int coralMist = lerpRgb(SOLAR_CORAL, COSMIC_VIOLET, lifeProgress);
+    final int indigoMist = lerpRgb(COSMIC_INDIGO, COSMIC_VIOLET, lifeProgress);
+
+    for (final float[] puff : AETHER_PUFFS) {
+      final int tier = (int) puff[4];
+      final int rgb =
+          tier == 0 ? goldMist : (tier == 1 ? coralMist : (tier == 2 ? indigoMist : COSMIC_VIOLET));
+      final int alpha = Math.clamp((int) (envelope * (tier == 0 ? 115.0F : 92.0F)), 0, 255);
+      submitBillboardPuff(
+          poseStack,
+          collector,
+          camera,
+          puff[0] * spread,
+          bladeYOffset + puff[1] * (0.75 + 0.25 * spread) + age * 0.05,
+          puff[2] * spread,
+          puff[3] * (0.65F + 0.35F * spread),
+          rgb,
+          alpha);
+    }
   }
 
+  /**
+   * Tideglass Disc: 3-tick inward anticipation, synchronized climax sea-foam flash at tick 3, and 5
+   * continuous helical ribbons forming one true ocean-maelstrom funnel (dark sapphire inner core
+   * behind bright sea-foam outer edges, base spinning faster than top, scrolling downward UVs).
+   */
   private static void submitTideglassMaelstrom(
       final PoseStack poseStack,
       final SubmitNodeCollector collector,
+      final CameraRenderState camera,
       final float burstAge,
       final double bladeYOffset) {
-    final float totalLife = 24.0F;
-    final float lifeProgress = Math.clamp(burstAge / totalLife, 0.0F, 1.0F);
-    final float envelope = fastInSlowOut(burstAge, 2.0F, totalLife);
+    // Beat 1 (0..3 ticks): Water-intake anticipation ring pulling toward the eye.
+    if (burstAge < CLIMAX_TICK) {
+      final float t = burstAge / CLIMAX_TICK;
+      final float radius = 3.2F * (1.0F - t * t) + 0.5F;
+      final int alpha = Math.clamp((int) (t * 215.0F), 0, 255);
+      submitCalligraphicAnnulus(
+          poseStack,
+          collector,
+          0.0,
+          bladeYOffset + 0.15,
+          0.0,
+          radius,
+          0.42F,
+          0.16F,
+          0.0F,
+          -burstAge * 24.0F,
+          burstAge * 0.30F,
+          4,
+          TIDE_AQUA,
+          alpha);
+      return;
+    }
+
+    final float age = burstAge - CLIMAX_TICK;
+    final float totalLife = 23.0F;
+    final float lifeProgress = Math.clamp(age / totalLife, 0.0F, 1.0F);
+    final float envelope = fastInSlowOut(age, 0.5F, totalLife);
     if (envelope < 0.015F) {
       return;
     }
 
-    // Brief climax sea-foam flash at the eye of the whirlpool.
-    if (burstAge < CLIMAX_FLASH_TICKS) {
-      final float inv = 1.0F - burstAge / CLIMAX_FLASH_TICKS;
-      submitNebulaSheet(
+    // Beat 2: Camera-facing sea-foam flash at tick 3 (synchronized with AoE pull & riptide sound).
+    if (age < CLIMAX_FLASH_TICKS) {
+      final float inv = 1.0F - age / CLIMAX_FLASH_TICKS;
+      submitBillboardPuff(
           poseStack,
           collector,
+          camera,
           0.0,
-          bladeYOffset + 0.5,
+          bladeYOffset + 0.6,
           0.0,
-          4.2F,
-          90.0F,
-          -burstAge * 16.0F,
+          4.8F,
           TIDE_FLASH,
-          Math.clamp((int) (inv * inv * 195.0F), 0, 255));
+          Math.clamp((int) (inv * inv * 210.0F), 0, 255));
     }
 
-    final float pullT = Math.min(1.0F, burstAge / 11.0F);
-    final float invPull = 1.0F - pullT;
-    final float inward = 1.0F - invPull * invPull * invPull;
-    final int ringAlpha = Math.clamp((int) (envelope * 235.0F), 0, 255);
+    final float funnelAlpha = Math.clamp(envelope * 235.0F, 0.0F, 255.0F);
+    final int outerColor =
+        lifeProgress < 0.25F
+            ? lerpRgb(TIDE_FLASH, TIDE_AQUA, lifeProgress / 0.25F)
+            : lerpRgb(TIDE_AQUA, TIDE_SAPPHIRE, (lifeProgress - 0.25F) / 0.75F);
 
-    // Color-cooling curve: sea-foam flash -> luminous aqua -> deep abyssal sapphire.
-    final int coreRingColor =
-        lifeProgress < 0.30F
-            ? lerpRgb(TIDE_FLASH, TIDE_AQUA, lifeProgress / 0.30F)
-            : lerpRgb(TIDE_AQUA, TIDE_SAPPHIRE, (lifeProgress - 0.30F) / 0.70F);
-
-    final float[] heights = {-0.2F, 1.3F, 3.1F, 5.2F};
-    final float[] startRadii = {3.2F, 4.8F, 6.2F, 7.2F};
-    final float[] endRadii = {1.0F, 1.6F, 2.4F, 3.4F};
-
-    for (int i = 0; i < heights.length; i++) {
-      final float radius = startRadii[i] + (endRadii[i] - startRadii[i]) * inward;
-      final float spin = -burstAge * (24.0F - i * 3.0F) + i * 65.0F;
-      final int tierColor =
-          i == 0
-              ? coreRingColor
-              : lerpRgb(TIDE_AQUA, TIDE_SAPPHIRE, Math.min(1.0F, lifeProgress + i * 0.2F));
-      submitCalligraphicRing(
+    // Inner dark sapphire helical core ribbons (2 strands) for rich volumetric contrast.
+    for (int i = 0; i < 2; i++) {
+      submitHelicalFunnelRibbon(
           poseStack,
           collector,
-          0.0,
-          bladeYOffset + heights[i],
-          0.0,
-          radius,
-          0.22F + i * 0.03F,
-          (i % 2 == 0) ? 5.0F : -6.0F,
-          spin,
-          5,
-          0.09F,
-          tierColor,
-          (int) (ringAlpha * (1.0F - i * 0.14F)));
+          bladeYOffset,
+          i * (float) Math.PI,
+          0.72F,
+          5.4F,
+          0.48F,
+          age,
+          TIDE_SAPPHIRE,
+          (int) (funnelAlpha * 0.75F));
     }
 
-    // Secondary ocean cyclone mist (lower opacity so the spinning funnel rings lead cleanly).
-    final float mistSize = 8.6F - inward * 2.4F;
-    final int mistAlpha = Math.clamp((int) (envelope * 105.0F), 0, 255);
-    final int mistColor = lerpRgb(TIDE_AQUA, TIDE_SAPPHIRE, lifeProgress);
-    for (int i = 0; i < 3; i++) {
-      submitNebulaSheet(
+    // Outer bright sea-foam / aquamarine helical ribbons (4 strands) spiraling down the funnel.
+    for (int i = 0; i < 4; i++) {
+      final float startAngle = (float) (i * Math.PI * 0.5) + 0.4F;
+      submitHelicalFunnelRibbon(
           poseStack,
           collector,
-          0.0,
-          bladeYOffset + 2.6,
-          0.0,
-          mistSize,
-          10.0F,
-          -burstAge * 5.5F + i * 60.0F,
-          mistColor,
-          mistAlpha);
+          bladeYOffset,
+          startAngle,
+          1.0F,
+          6.8F,
+          0.34F,
+          age,
+          outerColor,
+          (int) funnelAlpha);
     }
   }
 
-  private static void submitNebulaSheet(
+  /**
+   * Renders one continuous helical cyclone ribbon from base (tight, fast spin) to top (wide,
+   * graceful sweep), with tapered ends and downward-scrolling UVs.
+   */
+  private static void submitHelicalFunnelRibbon(
       final PoseStack poseStack,
       final SubmitNodeCollector collector,
+      final double bladeYOffset,
+      final float startAngle,
+      final float radiusScale,
+      final float funnelHeight,
+      final float maxRibbonWidth,
+      final float age,
+      final int rgb,
+      final int peakAlpha) {
+    if (peakAlpha <= 2) {
+      return;
+    }
+    poseStack.pushPose();
+    poseStack.translate(0.0, bladeYOffset - 0.25, 0.0);
+    collector.submitCustomGeometry(
+        poseStack,
+        RING_RENDER_TYPE,
+        (pose, buffer) -> {
+          final Matrix4f matrix = pose.pose();
+          final float uvScroll = age * 0.35F;
+          for (int i = 0; i < HELIX_SEGMENTS; i++) {
+            final float t0 = (float) i / HELIX_SEGMENTS;
+            final float t1 = (float) (i + 1) / HELIX_SEGMENTS;
+
+            // Funnel profile: 1.0 block radius at base -> 7.0 blocks at top with curved flare.
+            final float r0 = (1.0F + 6.0F * t0 * t0) * radiusScale;
+            final float r1 = (1.0F + 6.0F * t1 * t1) * radiusScale;
+            final float y0 = t0 * funnelHeight;
+            final float y1 = t1 * funnelHeight;
+
+            // Base spins faster than the top for authentic cyclone shear.
+            final double a0 = startAngle + t0 * Math.PI * 3.2 - age * (0.48 - 0.22 * t0);
+            final double a1 = startAngle + t1 * Math.PI * 3.2 - age * (0.48 - 0.22 * t1);
+
+            final float taper0 = (float) Math.sin(t0 * Math.PI);
+            final float taper1 = (float) Math.sin(t1 * Math.PI);
+            final float halfW0 = maxRibbonWidth * (0.25F + 0.75F * taper0);
+            final float halfW1 = maxRibbonWidth * (0.25F + 0.75F * taper1);
+
+            final int alpha0 = Math.clamp((int) (peakAlpha * taper0), 0, 255);
+            final int alpha1 = Math.clamp((int) (peakAlpha * taper1), 0, 255);
+
+            final float x0 = (float) (Math.cos(a0) * r0);
+            final float z0 = (float) (Math.sin(a0) * r0);
+            final float x1 = (float) (Math.cos(a1) * r1);
+            final float z1 = (float) (Math.sin(a1) * r1);
+
+            final float u0 = t0 * 4.0F + uvScroll;
+            final float u1 = t1 * 4.0F + uvScroll;
+
+            emitVertex(buffer, matrix, x0, y0 - halfW0, z0, rgb, alpha0, u0, 0.0F);
+            emitVertex(buffer, matrix, x0, y0 + halfW0, z0, rgb, alpha0, u0, 1.0F);
+            emitVertex(buffer, matrix, x1, y1 + halfW1, z1, rgb, alpha1, u1, 1.0F);
+            emitVertex(buffer, matrix, x1, y1 - halfW1, z1, rgb, alpha1, u1, 0.0F);
+          }
+        });
+    poseStack.popPose();
+  }
+
+  /**
+   * Renders a camera-facing feathered nebula puff using {@code camera.orientation} so it stays
+   * volumetric from every viewing angle and never collapses to a thin edge.
+   */
+  private static void submitBillboardPuff(
+      final PoseStack poseStack,
+      final SubmitNodeCollector collector,
+      final CameraRenderState camera,
       final double ox,
       final double oy,
       final double oz,
       final float size,
-      final float tiltX,
-      final float yawY,
       final int rgb,
       final int alpha) {
     if (alpha <= 2) {
@@ -365,33 +444,38 @@ public final class BurstVfxRenderer {
     final float half = size * 0.5F;
     poseStack.pushPose();
     poseStack.translate(ox, oy, oz);
-    poseStack.rotateDegrees(Axis.YP, yawY);
-    poseStack.rotateDegrees(Axis.XP, tiltX);
+    poseStack.rotate(camera.orientation);
     collector.submitCustomGeometry(
         poseStack,
         NEBULA_RENDER_TYPE,
         (pose, buffer) -> {
           final Matrix4f matrix = pose.pose();
-          emitVertex(buffer, matrix, pose, -half, -half, 0.0F, rgb, alpha, 0.0F, 0.0F);
-          emitVertex(buffer, matrix, pose, -half, half, 0.0F, rgb, alpha, 0.0F, 1.0F);
-          emitVertex(buffer, matrix, pose, half, half, 0.0F, rgb, alpha, 1.0F, 1.0F);
-          emitVertex(buffer, matrix, pose, half, -half, 0.0F, rgb, alpha, 1.0F, 0.0F);
+          emitVertex(buffer, matrix, -half, -half, 0.0F, rgb, alpha, 0.0F, 0.0F);
+          emitVertex(buffer, matrix, -half, half, 0.0F, rgb, alpha, 0.0F, 1.0F);
+          emitVertex(buffer, matrix, half, half, 0.0F, rgb, alpha, 1.0F, 1.0F);
+          emitVertex(buffer, matrix, half, -half, 0.0F, rgb, alpha, 1.0F, 0.0F);
         });
     poseStack.popPose();
   }
 
-  private static void submitCalligraphicRing(
+  /**
+   * Renders a calligraphic ring composed of BOTH a horizontal annulus (variable radial brushstroke
+   * width) and a short vertical rim lip, with 6x tiled scrolling UVs so it reads cleanly from above
+   * and from the side without texel stretching.
+   */
+  private static void submitCalligraphicAnnulus(
       final PoseStack poseStack,
       final SubmitNodeCollector collector,
       final double ox,
       final double oy,
       final double oz,
       final float baseRadius,
-      final float halfHeight,
+      final float radialWidth,
+      final float lipHalfHeight,
       final float tiltDegrees,
       final float spinDegrees,
-      final int harmonicLobes,
-      final float rippleFactor,
+      final float uvScroll,
+      final int brushLobes,
       final int rgb,
       final int alpha) {
     if (alpha <= 2) {
@@ -409,23 +493,72 @@ public final class BurstVfxRenderer {
           for (int i = 0; i < RING_SEGMENTS; i++) {
             final double a0 = (Math.PI * 2.0 * i) / RING_SEGMENTS;
             final double a1 = (Math.PI * 2.0 * (i + 1)) / RING_SEGMENTS;
-            final float r0 =
-                baseRadius * (1.0F + rippleFactor * (float) Math.sin(a0 * harmonicLobes));
-            final float r1 =
-                baseRadius * (1.0F + rippleFactor * (float) Math.sin(a1 * harmonicLobes));
-            final float yWave0 = halfHeight * 0.40F * (float) Math.cos(a0 * harmonicLobes);
-            final float yWave1 = halfHeight * 0.40F * (float) Math.cos(a1 * harmonicLobes);
-            final float x0 = (float) (Math.cos(a0) * r0);
-            final float z0 = (float) (Math.sin(a0) * r0);
-            final float x1 = (float) (Math.cos(a1) * r1);
-            final float z1 = (float) (Math.sin(a1) * r1);
-            final float u0 = (float) i / RING_SEGMENTS;
-            final float u1 = (float) (i + 1) / RING_SEGMENTS;
 
-            emitVertex(buffer, matrix, pose, x0, yWave0 - halfHeight, z0, rgb, alpha, u0, 0.0F);
-            emitVertex(buffer, matrix, pose, x0, yWave0 + halfHeight, z0, rgb, alpha, u0, 1.0F);
-            emitVertex(buffer, matrix, pose, x1, yWave1 + halfHeight, z1, rgb, alpha, u1, 1.0F);
-            emitVertex(buffer, matrix, pose, x1, yWave1 - halfHeight, z1, rgb, alpha, u1, 0.0F);
+            // Vary stroke width organically around the ring like a calligraphic energy brushstroke.
+            final float w0 = radialWidth * (0.55F + 0.45F * (float) Math.sin(a0 * brushLobes));
+            final float w1 = radialWidth * (0.55F + 0.45F * (float) Math.sin(a1 * brushLobes));
+
+            final float rIn0 = Math.max(0.15F, baseRadius - w0 * 0.5F);
+            final float rOut0 = baseRadius + w0 * 0.5F;
+            final float rIn1 = Math.max(0.15F, baseRadius - w1 * 0.5F);
+            final float rOut1 = baseRadius + w1 * 0.5F;
+
+            final float cos0 = (float) Math.cos(a0);
+            final float sin0 = (float) Math.sin(a0);
+            final float cos1 = (float) Math.cos(a1);
+            final float sin1 = (float) Math.sin(a1);
+
+            final float u0 = ((float) i / RING_SEGMENTS) * RING_UV_TILES + uvScroll;
+            final float u1 = ((float) (i + 1) / RING_SEGMENTS) * RING_UV_TILES + uvScroll;
+
+            // Horizontal annulus (reads dramatically from above and angled views).
+            emitVertex(buffer, matrix, cos0 * rIn0, 0.0F, sin0 * rIn0, rgb, alpha, u0, 0.0F);
+            emitVertex(buffer, matrix, cos0 * rOut0, 0.0F, sin0 * rOut0, rgb, alpha, u0, 1.0F);
+            emitVertex(buffer, matrix, cos1 * rOut1, 0.0F, sin1 * rOut1, rgb, alpha, u1, 1.0F);
+            emitVertex(buffer, matrix, cos1 * rIn1, 0.0F, sin1 * rIn1, rgb, alpha, u1, 0.0F);
+
+            // Short vertical lip along the ring spine (reads crisply from eye level).
+            final int lipAlpha = (int) (alpha * 0.85F);
+            emitVertex(
+                buffer,
+                matrix,
+                cos0 * baseRadius,
+                -lipHalfHeight,
+                sin0 * baseRadius,
+                rgb,
+                lipAlpha,
+                u0,
+                0.0F);
+            emitVertex(
+                buffer,
+                matrix,
+                cos0 * baseRadius,
+                lipHalfHeight,
+                sin0 * baseRadius,
+                rgb,
+                lipAlpha,
+                u0,
+                1.0F);
+            emitVertex(
+                buffer,
+                matrix,
+                cos1 * baseRadius,
+                lipHalfHeight,
+                sin1 * baseRadius,
+                rgb,
+                lipAlpha,
+                u1,
+                1.0F);
+            emitVertex(
+                buffer,
+                matrix,
+                cos1 * baseRadius,
+                -lipHalfHeight,
+                sin1 * baseRadius,
+                rgb,
+                lipAlpha,
+                u1,
+                0.0F);
           }
         });
     poseStack.popPose();
@@ -454,7 +587,6 @@ public final class BurstVfxRenderer {
   private static void emitVertex(
       final VertexConsumer buffer,
       final Matrix4f matrix,
-      final PoseStack.Pose pose,
       final float x,
       final float y,
       final float z,
@@ -468,6 +600,6 @@ public final class BurstVfxRenderer {
         .setUv(u, v)
         .setOverlay(OverlayTexture.NO_OVERLAY)
         .setLight(LightCoordsUtil.FULL_BRIGHT)
-        .setNormal(pose, 0.0F, 1.0F, 0.0F);
+        .setNormal(0.0F, 1.0F, 0.0F);
   }
 }

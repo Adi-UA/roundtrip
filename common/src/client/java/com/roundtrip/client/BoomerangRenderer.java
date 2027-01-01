@@ -53,6 +53,7 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
     final ItemStack rendered = entity.renderedItem();
     state.profile = BoomerangVisualProfile.forItem(rendered.getItem());
     state.expanded = entity.isExpanded();
+    state.caughtVisualOnly = entity.isCaughtVisualOnly();
     state.burstAge = state.expanded ? entity.burstAgeTicks() + partialTick : 0.0F;
     final Vec3 burstOrigin = entity.clientBurstOrigin();
     if (state.expanded && burstOrigin != null) {
@@ -96,30 +97,33 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
       final SubmitNodeCollector collector,
       final CameraRenderState camera) {
     final BoomerangVisualProfile profile = state.profile;
-    final float spinRate =
+    // Continuous spin phase (adds bonus burst rotation smoothly without snapping ageInTicks).
+    final float extraBurstSpin =
         state.expanded
-            ? profile.spinDegreesPerTick() * EXPANDED_SPIN_MULTIPLIER
-            : profile.spinDegreesPerTick();
-    final float scale =
-        BurstVfxRenderer.computeDynamicBladeScale(profile, state.expanded, state.burstAge);
-    final float baseSpin = state.ageInTicks * spinRate;
+            ? state.burstAge * profile.spinDegreesPerTick() * (EXPANDED_SPIN_MULTIPLIER - 1.0F)
+            : 0.0F;
+    final float baseSpin = state.ageInTicks * profile.spinDegreesPerTick() + extraBurstSpin;
 
-    submitBlade(poseStack, collector, state, 0.0, BLADE_Y_OFFSET, 0.0, baseSpin, scale);
+    if (!state.caughtVisualOnly) {
+      final float scale =
+          BurstVfxRenderer.computeDynamicBladeScale(profile, state.expanded, state.burstAge);
+      submitBlade(poseStack, collector, state, 0.0, BLADE_Y_OFFSET, 0.0, baseSpin, scale);
 
-    if (profile.hasAfterimage()
-        && state.hasTrailDirection
-        && state.ageInTicks >= AFTERIMAGE_MIN_AGE_TICKS) {
-      for (int i = 0; i < AFTERIMAGE_OFFSETS.length; i++) {
-        final double back = AFTERIMAGE_OFFSETS[i];
-        submitBlade(
-            poseStack,
-            collector,
-            state,
-            -state.dirX * back,
-            BLADE_Y_OFFSET - state.dirY * back,
-            -state.dirZ * back,
-            baseSpin - AFTERIMAGE_SPIN_LAG[i],
-            scale * AFTERIMAGE_SCALES[i]);
+      if (profile.hasAfterimage()
+          && state.hasTrailDirection
+          && state.ageInTicks >= AFTERIMAGE_MIN_AGE_TICKS) {
+        for (int i = 0; i < AFTERIMAGE_OFFSETS.length; i++) {
+          final double back = AFTERIMAGE_OFFSETS[i];
+          submitBlade(
+              poseStack,
+              collector,
+              state,
+              -state.dirX * back,
+              BLADE_Y_OFFSET - state.dirY * back,
+              -state.dirZ * back,
+              baseSpin - AFTERIMAGE_SPIN_LAG[i],
+              scale * AFTERIMAGE_SCALES[i]);
+        }
       }
     }
 
@@ -127,7 +131,7 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
       poseStack.pushPose();
       poseStack.translate(state.burstOffsetX, state.burstOffsetY, state.burstOffsetZ);
       BurstVfxRenderer.submitBurst(
-          poseStack, collector, profile.hasAfterimage(), state.burstAge, BLADE_Y_OFFSET);
+          poseStack, collector, camera, profile.hasAfterimage(), state.burstAge, BLADE_Y_OFFSET);
       poseStack.popPose();
     }
     super.submit(state, poseStack, collector, camera);
