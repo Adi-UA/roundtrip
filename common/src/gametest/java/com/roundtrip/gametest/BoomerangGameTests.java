@@ -1,5 +1,6 @@
 package com.roundtrip.gametest;
 
+import com.roundtrip.Roundtrip;
 import com.roundtrip.boomerang.BoomerangEntity;
 import com.roundtrip.boomerang.BoomerangItem;
 import com.roundtrip.guide.GuideBook;
@@ -12,8 +13,10 @@ import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
@@ -37,9 +40,13 @@ public final class BoomerangGameTests {
   public static Map<Identifier, Consumer<GameTestHelper>> tests() {
     final Map<Identifier, Consumer<GameTestHelper>> map = new LinkedHashMap<>();
     map.put(id("items_and_guide_book_registered"), BoomerangGameTests::itemsAndGuideBookRegistered);
+    map.put(id("all_recipes_loaded_on_server"), BoomerangGameTests::allRecipesLoadedOnServer);
     map.put(
         id("tier_range_progression_scales_upward"),
         BoomerangGameTests::tierRangeProgressionScalesUpward);
+    map.put(
+        id("aether_disc_solar_burst_expands_and_returns"),
+        BoomerangGameTests::aetherDiscSolarBurstExpandsAndReturns);
     map.put(
         id("gamerules_have_expected_defaults"), BoomerangGameTests::gamerulesHaveExpectedDefaults);
     map.put(
@@ -70,7 +77,57 @@ public final class BoomerangGameTests {
     final var content = guide.get(DataComponents.WRITTEN_BOOK_CONTENT);
     helper.assertTrue(content != null, "guide book has written content");
     helper.assertValueEqual(content.pages().size(), GuideBook.PAGE_COUNT, "guide page count");
+    helper.assertTrue(!content.title().raw().isBlank(), "guide book has title");
+    helper.assertTrue(!content.author().isBlank(), "guide book has author");
     helper.succeed();
+  }
+
+  private static void allRecipesLoadedOnServer(final GameTestHelper helper) {
+    final List<String> weaponIds =
+        List.of(
+            "wooden_boomerang",
+            "enchanted_boomerang",
+            "ice_boomerang",
+            "flamarang",
+            "thorn_chakram",
+            "prismarine_disc",
+            "light_disc");
+    final var recipes = helper.getLevel().recipeAccess();
+    for (final String weaponId : weaponIds) {
+      final var key = ResourceKey.create(Registries.RECIPE, Roundtrip.id(weaponId));
+      helper.assertTrue(
+          recipes.byKey(key).isPresent(), "Recipe failed to load on server: " + weaponId);
+    }
+    helper.succeed();
+  }
+
+  private static void aetherDiscSolarBurstExpandsAndReturns(final GameTestHelper helper) {
+    final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2.0, 2.5));
+    player.setPos(start.x, start.y, start.z);
+    player.setYRot(0.0F);
+    player.setXRot(0.0F);
+    player.getInventory().setSelectedSlot(0);
+    player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 1));
+
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 5));
+    final float initialHealth = target.getHealth();
+
+    ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+    final List<BoomerangEntity> spawned = nearbyBoomerangs(helper, start);
+    helper.assertValueEqual(spawned.size(), 1, "one Aether Disc launched");
+
+    final BoomerangEntity disc = spawned.getFirst();
+    helper.assertTrue(disc.triggerSolarBurst(helper.getLevel(), player), "Solar Burst triggered");
+    helper.assertTrue(disc.isExpanded(), "disc marked expanded");
+    helper.assertTrue(!disc.canSolarBurst(), "disc cannot trigger Solar Burst twice in one throw");
+    helper.assertTrue(target.getHealth() < initialHealth, "nearby mob took Solar Burst AoE damage");
+
+    helper.succeedWhen(
+        () ->
+            helper.assertTrue(
+                player.getInventory().getItem(0).is(ModItems.LIGHT_DISC),
+                "expanded Aether Disc returned cleanly to slot 0"));
   }
 
   private static void tierRangeProgressionScalesUpward(final GameTestHelper helper) {

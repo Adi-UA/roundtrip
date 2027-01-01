@@ -2,25 +2,20 @@ package com.roundtrip.boomerang;
 
 import com.roundtrip.boomerang.rules.CatchRules;
 import com.roundtrip.registry.ModEntities;
-import com.roundtrip.registry.ModItems;
 import com.roundtrip.registry.ModSounds;
 import java.util.Objects;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Held boomerang or spinning disc item. Reads its {@link BoomerangStats} card to launch a {@link
@@ -29,11 +24,6 @@ import org.jetbrains.annotations.Nullable;
 public class BoomerangItem extends Item {
   private static final int SINGLE_THROW_COOLDOWN_TICKS = 8;
   private static final int STACKABLE_THROW_COOLDOWN_TICKS = 5;
-  private static final int HELD_MOTE_INTERVAL_TICKS = 8;
-  private static final double HELD_MOTE_ORBIT_RADIUS = 1.05;
-  private static final double HELD_MOTE_HEIGHT_RATIO = 0.48;
-  private static final float MIN_MOTE_EYE_HEIGHT = 1.0F;
-  private static final double HELD_MOTE_ANGULAR_SPEED = 0.14;
   private static final double VOLLEY_SCAN_RADIUS = 64.0;
 
   private final BoomerangStats stats;
@@ -107,36 +97,6 @@ public class BoomerangItem extends Item {
     player.getCooldowns().addCooldown(cooldownTarget, cooldownTicks);
     player.awardStat(Stats.ITEM_USED.get(this));
     return InteractionResult.SUCCESS;
-  }
-
-  @Override
-  public void inventoryTick(
-      final ItemStack stack,
-      final ServerLevel level,
-      final Entity holder,
-      @Nullable final EquipmentSlot slot) {
-    if (this != ModItems.LIGHT_DISC
-        || (slot != EquipmentSlot.MAINHAND && slot != EquipmentSlot.OFFHAND)
-        || holder.isInvisible()
-        || holder.isSpectator()
-        || holder.getEyeHeight() < MIN_MOTE_EYE_HEIGHT) {
-      return;
-    }
-    // Avoid spawning overlapping motes when dual-wielding Light Discs in both hands.
-    if (slot == EquipmentSlot.OFFHAND
-        && holder instanceof LivingEntity living
-        && living.getMainHandItem().is(ModItems.LIGHT_DISC)) {
-      return;
-    }
-    if (holder.tickCount % HELD_MOTE_INTERVAL_TICKS != 0) {
-      return;
-    }
-    // Orbiting light motes stay at waist height outside the wielder's first-person sightline.
-    final double angle = holder.tickCount * HELD_MOTE_ANGULAR_SPEED;
-    final double x = holder.getX() + Math.cos(angle) * HELD_MOTE_ORBIT_RADIUS;
-    final double y = holder.getY() + holder.getBbHeight() * HELD_MOTE_HEIGHT_RATIO;
-    final double z = holder.getZ() + Math.sin(angle) * HELD_MOTE_ORBIT_RADIUS;
-    level.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.0, 0.02, 0.0, 0.0);
   }
 
   private int countAirborneMatchingDiscs(final ServerLevel level, final Player thrower) {

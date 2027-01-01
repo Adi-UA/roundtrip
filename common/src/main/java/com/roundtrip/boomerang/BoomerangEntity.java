@@ -1,6 +1,7 @@
 package com.roundtrip.boomerang;
 
 import com.roundtrip.boomerang.rules.CatchRules;
+import com.roundtrip.boomerang.rules.ExpandRules;
 import com.roundtrip.boomerang.rules.FlightRules;
 import com.roundtrip.boomerang.rules.FlightRules.Phase;
 import com.roundtrip.boomerang.rules.FlightRules.State;
@@ -50,6 +51,8 @@ import org.jetbrains.annotations.Nullable;
 public class BoomerangEntity extends Entity {
   private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK =
       SynchedEntityData.defineId(BoomerangEntity.class, EntityDataSerializers.ITEM_STACK);
+  private static final EntityDataAccessor<Boolean> DATA_EXPANDED =
+      SynchedEntityData.defineId(BoomerangEntity.class, EntityDataSerializers.BOOLEAN);
 
   private static final double LAUNCH_EYE_OFFSET_Y = 0.15;
   private static final double RETURN_HAND_OFFSET_Y = 0.35;
@@ -122,6 +125,37 @@ public class BoomerangEntity extends Entity {
     return ownerId != null && ownerId.equals(playerId);
   }
 
+  public boolean isExpanded() {
+    return this.entityData.get(DATA_EXPANDED);
+  }
+
+  public boolean canSolarBurst() {
+    return !isExpanded() && catchGlideTicksRemaining < 0 && renderedItem().is(ModItems.LIGHT_DISC);
+  }
+
+  /**
+   * Expands an airborne Aether Disc, delegates the AoE burst to {@link ExpandRules}, and snaps the
+   * disc immediately into returning flight.
+   */
+  public boolean triggerSolarBurst(final ServerLevel level, final Player owner) {
+    if (!canSolarBurst()) {
+      return false;
+    }
+    ensureInitialized(level);
+    this.entityData.set(DATA_EXPANDED, true);
+    this.flightState =
+        new State(
+            flightState.position(),
+            flightState.velocity(),
+            Phase.RETURNING,
+            flightState.distanceTraveled(),
+            flightState.bounceCount(),
+            flightState.mobHitCount(),
+            false);
+    ExpandRules.applySolarBurst(level, this, owner, effectiveStats, lastHitTickByMob);
+    return true;
+  }
+
   @Override
   protected InterpolationHandler createInterpolationHandler() {
     // 2-step linear interpolation absorbs client/server thread jitter for silky 60/120+ FPS flight.
@@ -131,6 +165,7 @@ public class BoomerangEntity extends Entity {
   @Override
   protected void defineSynchedData(final SynchedEntityData.Builder builder) {
     builder.define(DATA_ITEM_STACK, new ItemStack(ModItems.WOODEN_BOOMERANG));
+    builder.define(DATA_EXPANDED, false);
   }
 
   @Override

@@ -55,7 +55,7 @@ public final class ModItems {
   public static final Item LIGHT_DISC =
       registerBoomerang(
           "light_disc",
-          new BoomerangStats(1.75, 2.15, 24.0, 10.0F, 0.60F, 3, 0, 5, 0, HitEffect.NONE),
+          new BoomerangStats(1.52, 1.88, 24.0, 10.0F, 0.60F, 4, 0, 5, 0, HitEffect.NONE),
           new Item.Properties().rarity(Rarity.EPIC));
 
   private static final int BOOMERANG_ENCHANTABILITY = 14;
