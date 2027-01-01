@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the client-only spinning 3D renderer, per-weapon visual silhouettes (scale, spin speed, full-bright glow, and Light Disc afterimages), camera-safe weapon-themed flight trails, orbiting Light Disc motes, and stackable volley audio chords.
+Defines the client-only spinning 3D renderer, per-weapon visual silhouettes (scale, spin speed, full-bright glow, and Aether Disc afterimages), handheld emissive disc models, orbiting arm light rings, camera-safe weapon-themed flight trails, Solar Burst visual expansion with golden sky veil, and stackable volley audio chords.
 
 ## Requirements
 
@@ -10,31 +10,33 @@ Defines the client-only spinning 3D renderer, per-weapon visual silhouettes (sca
 Every thrown boomerang or spinning disc renders flat and continuously spinning in flight using its synced item sprite and tier-specific visual profile (`BoomerangVisualProfile`).
 
 #### Scenario: Luminous weapons render full-bright in darkness
-- **WHEN** an Enchanted Boomerang, Ice Boomerang, Flamarang, Prismarine Disc, or Light Disc is rendered in a dark cave
+- **WHEN** a Starbound Boomerang, Glacier Boomerang, Cinderwing, Tideglass Disc, or Aether Disc is rendered in a dark cave
 - **THEN** the renderer reports full block light (`15`) so the weapon glows cleanly without dark shading
 
-#### Scenario: Wooden Boomerang and Thorn Chakram use normal lighting
-- **WHEN** a Wooden Boomerang or Thorn Chakram is rendered
-- **THEN** it uses normal world lighting matching vanilla items
-
-#### Scenario: Light Disc trails crisp spinning afterimages
-- **WHEN** a Light Disc has been in flight for at least 2 ticks with non-zero motion
+#### Scenario: Aether Disc trails crisp spinning afterimages
+- **WHEN** an Aether Disc has been in flight for at least 2 ticks with non-zero motion
 - **THEN** the renderer draws tapered, phase-lagged afterimage blades trailing behind its flight direction
 
+#### Scenario: Handheld Tideglass Disc and Aether Disc glow in hand
+- **WHEN** a player holds a Tideglass Disc or Aether Disc in first- or third-person view
+- **THEN** its item model emits full light (`light_emission: 15`) without requiring custom shaders or mixins
+
+### Requirement: Orbiting light rings around each arm
+Players holding high-tier weapons display luminous concentric bands orbiting both arms in third-person and multiplayer views without obstructing first-person sightlines.
+
+#### Scenario: Ring count scales with weapon tier
+- **WHEN** a visible player holds a Jade Chakram, Tideglass Disc, or Aether Disc
+- **THEN** `ArmRingsLayer` renders 1 jade ring, 2 sea-glass aqua rings, or 3 starlight-gold rings orbiting each arm
+
+### Requirement: Aether Disc Solar Burst expansion and golden sky veil
+Pressing the Solar Burst keybind (`R` by default) while an Aether Disc is airborne expands it for an AoE burst, flashes a brief golden upper-sky veil, and snaps it into returning flight.
+
+#### Scenario: Solar Burst triggers once per throw
+- **WHEN** the player triggers Solar Burst with an un-expanded airborne Aether Disc
+- **THEN** the server enforces the per-player cooldown, marks the disc expanded, deals AoE damage via `hurtServer`, flips the disc to `RETURNING`, and the client renders the disc at expanded scale with a ~0.7s ease-out golden sky veil
+
 ### Requirement: Camera-safe, weapon-themed particle trails
-Thrown boomerangs emit distinct, low-noise trail patterns tailored to their weapon tier while suppressing particles near the local player's camera.
+Thrown boomerangs emit distinct, low-noise trail patterns tailored to their weapon tier while suppressing particles within `2.6` blocks of the local camera.
 
-#### Scenario: Trail particles never obstruct the player's eyes
-- **WHEN** a thrown boomerang is within `2.6` blocks of the local camera (on launch or during return catch-glide) or has `tickCount < 2`
-- **THEN** no flight-trail particles are spawned
-
-#### Scenario: Distinct flight silhouettes per weapon tier
-- **WHEN** a thrown boomerang ticks on the client beyond the camera safety distance
-- **THEN** it spawns its weapon-specific trail pattern (wind wisps, arcane runes, downward frost curtain, molten helix + lava embers, emerald thorn helix, prismarine aqua wake, or Light Disc gold-white ribbon with orbiting motes)
-
-### Requirement: Stackable disc volley chord and held Light Disc motes
-Stackable discs step up in audio pitch across a multi-disc volley on throw and catch, and a held Light Disc emits subtle waist-height orbiting light motes outside first-person sightlines.
-
-#### Scenario: Volley throw and catch step upward in pitch
-- **WHEN** a player throws or catches consecutive discs from a stackable disc volley
-- **THEN** the throw and catch sound pitch ascends cleanly with each disc in the volley
+### Requirement: Stackable disc volley chord
+Throwing and catching consecutive discs from a stackable disc volley steps upward in sound pitch cleanly in both Survival and Creative modes.

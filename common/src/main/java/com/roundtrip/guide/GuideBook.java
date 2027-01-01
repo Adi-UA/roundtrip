@@ -15,6 +15,7 @@ import net.minecraft.world.item.component.WrittenBookContent;
  */
 public final class GuideBook {
   public static final int PAGE_COUNT = 6;
+  public static final String TITLE = "Roundtrip Guide";
   public static final String AUTHOR = "Roundtrip";
 
   private GuideBook() {}
@@ -30,7 +31,7 @@ public final class GuideBook {
     final ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
     book.set(
         DataComponents.WRITTEN_BOOK_CONTENT,
-        new WrittenBookContent(Filterable.passThrough(""), AUTHOR, 0, pages, true));
+        new WrittenBookContent(Filterable.passThrough(TITLE), AUTHOR, 0, pages, true));
     book.set(DataComponents.ITEM_NAME, Component.translatable("item.roundtrip.guide_book"));
     return book;
   }
