@@ -1,5 +1,6 @@
 package com.roundtrip.boomerang.rules;
 
+import com.roundtrip.boomerang.BoomerangStats;
 import com.roundtrip.registry.ModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -20,6 +21,11 @@ public final class CatchRules {
 
   /** Sentinel indicating no preferred slot was recorded. */
   public static final int NO_PREFERRED_SLOT = -2;
+
+  private static final float VOLLEY_THROW_BASE_PITCH = 0.92F;
+  private static final float VOLLEY_THROW_PITCH_STEP = 0.09F;
+  private static final float VOLLEY_CATCH_BASE_PITCH = 1.00F;
+  private static final float VOLLEY_CATCH_PITCH_STEP = 0.07F;
 
   private CatchRules() {}
 
@@ -54,6 +60,7 @@ public final class CatchRules {
       return;
     }
 
+    final float catchPitch = catchPitchFor(player, thrownStack, preferredSlot);
     player
         .level()
         .playSound(
@@ -64,7 +71,65 @@ public final class CatchRules {
             ModSounds.BOOMERANG_CATCH,
             SoundSource.PLAYERS,
             0.65F,
-            1.05F + player.getRandom().nextFloat() * 0.15F);
+            catchPitch);
+  }
+
+  /**
+   * Computes throw sound pitch; stackable discs step up in a crisp musical chord based on how many
+   * discs are already airborne in the current volley (works identically in Survival and Creative).
+   */
+  public static float throwPitchFor(
+      final BoomerangStats stats, final int activeVolleyIndex, final float randomUnit) {
+    if (!stats.isStackable()) {
+      return 0.95F + randomUnit * 0.2F;
+    }
+    final int step = Math.clamp(activeVolleyIndex, 0, stats.maxStackSize() - 1);
+    return VOLLEY_THROW_BASE_PITCH + step * VOLLEY_THROW_PITCH_STEP;
+  }
+
+  /**
+   * Computes catch chime pitch; stackable discs step upward as each disc merges back into the
+   * volley stack.
+   */
+  public static float catchPitchFor(
+      final int returnedStackCount, final int maxStackSize, final float randomUnit) {
+    if (maxStackSize <= 1) {
+      return 1.05F + randomUnit * 0.15F;
+    }
+    final int step = Math.clamp(returnedStackCount - 1, 0, maxStackSize - 1);
+    return VOLLEY_CATCH_BASE_PITCH + step * VOLLEY_CATCH_PITCH_STEP;
+  }
+
+  private static float catchPitchFor(
+      final Player player, final ItemStack thrownStack, final int preferredSlot) {
+    final int maxStack = thrownStack.getMaxStackSize();
+    int currentCount = 1;
+    if (maxStack > 1) {
+      currentCount = matchingStackCountInSlot(player, thrownStack, preferredSlot);
+      if (currentCount == 0) {
+        final Inventory inventory = player.getInventory();
+        for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+          final ItemStack candidate = inventory.getItem(i);
+          if (ItemStack.isSameItemSameComponents(candidate, thrownStack)) {
+            currentCount = Math.max(currentCount, candidate.getCount());
+          }
+        }
+      }
+    }
+    return catchPitchFor(Math.max(1, currentCount), maxStack, player.getRandom().nextFloat());
+  }
+
+  private static int matchingStackCountInSlot(
+      final Player player, final ItemStack thrownStack, final int preferredSlot) {
+    if (preferredSlot == OFFHAND_SLOT) {
+      final ItemStack offhand = player.getItemInHand(InteractionHand.OFF_HAND);
+      return ItemStack.isSameItemSameComponents(offhand, thrownStack) ? offhand.getCount() : 0;
+    }
+    if (preferredSlot >= 0 && preferredSlot < Inventory.INVENTORY_SIZE) {
+      final ItemStack slotStack = player.getInventory().getItem(preferredSlot);
+      return ItemStack.isSameItemSameComponents(slotStack, thrownStack) ? slotStack.getCount() : 0;
+    }
+    return 0;
   }
 
   /** Drops {@code thrownStack} cleanly as an item entity at {@code position}. */

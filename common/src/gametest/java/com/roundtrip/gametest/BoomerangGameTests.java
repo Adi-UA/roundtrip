@@ -1,6 +1,7 @@
 package com.roundtrip.gametest;
 
 import com.roundtrip.boomerang.BoomerangEntity;
+import com.roundtrip.boomerang.BoomerangItem;
 import com.roundtrip.guide.GuideBook;
 import com.roundtrip.registry.ModEntities;
 import com.roundtrip.registry.ModGameRules;
@@ -37,6 +38,9 @@ public final class BoomerangGameTests {
     final Map<Identifier, Consumer<GameTestHelper>> map = new LinkedHashMap<>();
     map.put(id("items_and_guide_book_registered"), BoomerangGameTests::itemsAndGuideBookRegistered);
     map.put(
+        id("tier_range_progression_scales_upward"),
+        BoomerangGameTests::tierRangeProgressionScalesUpward);
+    map.put(
         id("gamerules_have_expected_defaults"), BoomerangGameTests::gamerulesHaveExpectedDefaults);
     map.put(
         id("wooden_boomerang_throws_and_returns"),
@@ -69,6 +73,29 @@ public final class BoomerangGameTests {
     helper.succeed();
   }
 
+  private static void tierRangeProgressionScalesUpward(final GameTestHelper helper) {
+    final double wood = ((BoomerangItem) ModItems.WOODEN_BOOMERANG).stats().maxRangeBlocks();
+    final double enchanted =
+        ((BoomerangItem) ModItems.ENCHANTED_BOOMERANG).stats().maxRangeBlocks();
+    final double ice = ((BoomerangItem) ModItems.ICE_BOOMERANG).stats().maxRangeBlocks();
+    final double prismarine = ((BoomerangItem) ModItems.PRISMARINE_DISC).stats().maxRangeBlocks();
+    final double flamarang = ((BoomerangItem) ModItems.FLAMARANG).stats().maxRangeBlocks();
+    final double thorn = ((BoomerangItem) ModItems.THORN_CHAKRAM).stats().maxRangeBlocks();
+    final double light = ((BoomerangItem) ModItems.LIGHT_DISC).stats().maxRangeBlocks();
+
+    helper.assertTrue(wood <= 10.0, "early-game wood range should stay compact, got " + wood);
+    helper.assertTrue(light >= 22.0, "endgame light disc should keep long reach, got " + light);
+    helper.assertTrue(
+        wood < enchanted
+            && enchanted < ice
+            && ice < prismarine
+            && prismarine < flamarang
+            && flamarang < thorn
+            && thorn < light,
+        "weapon ranges must form a strict upward progression ladder");
+    helper.succeed();
+  }
+
   private static void gamerulesHaveExpectedDefaults(final GameTestHelper helper) {
     final var rules = helper.getLevel().getGameRules();
     helper.assertValueEqual(rules.get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT), 100, "damage %");
@@ -88,6 +115,9 @@ public final class BoomerangGameTests {
 
     ModItems.WOODEN_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
     helper.assertTrue(player.getInventory().getItem(2).isEmpty(), "slot 2 emptied on throw");
+    helper.assertTrue(
+        player.getCooldowns().isOnCooldown(new ItemStack(ModItems.WOODEN_BOOMERANG)),
+        "throw cooldown must apply even when throwing a 1-count boomerang");
     helper.assertTrue(!nearbyBoomerangs(helper, start).isEmpty(), "boomerang entity spawned");
 
     helper.succeedWhen(
