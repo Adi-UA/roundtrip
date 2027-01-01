@@ -5,17 +5,16 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.roundtrip.Roundtrip;
 import com.roundtrip.registry.ModItems;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
@@ -26,10 +25,11 @@ import org.joml.Matrix4f;
  * Disc. Uses standard emissive entity rendering so it stays compatible with Sodium and Iris
  * shaders.
  */
-public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-  private static final Identifier RING_TEXTURE = Roundtrip.id("textures/misc/arm_ring.png");
+public final class ArmRingsLayer
+    extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+  private static final ResourceLocation RING_TEXTURE = Roundtrip.id("textures/misc/arm_ring.png");
   private static final RenderType RING_RENDER_TYPE =
-      RenderTypes.entityTranslucentEmissive(RING_TEXTURE);
+      RenderType.entityTranslucentEmissive(RING_TEXTURE);
 
   private static final int RING_SEGMENTS = 20;
   private static final float RING_RADIUS = 0.24F;
@@ -44,29 +44,34 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
   private static final int AETHER_COLOR = 0xFFF0BD;
   private static final int RING_ALPHA = 215;
 
-  public ArmRingsLayer(final RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
+  public ArmRingsLayer(
+      final RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
     super(parent);
   }
 
   @Override
-  public void submit(
+  public void render(
       final PoseStack poseStack,
-      final SubmitNodeCollector collector,
+      final MultiBufferSource buffers,
       final int lightCoords,
-      final AvatarRenderState state,
-      final float yRot,
-      final float xRot) {
-    if (state.isInvisible) {
+      final AbstractClientPlayer player,
+      final float limbSwing,
+      final float limbSwingAmount,
+      final float partialTick,
+      final float ageInTicks,
+      final float headYaw,
+      final float headPitch) {
+    if (player.isInvisible()) {
       return;
     }
-    final int ringCount = ringCountFor(state.rightHandItemStack, state.leftHandItemStack);
+    final int ringCount = ringCountFor(player.getMainHandItem(), player.getOffhandItem());
     if (ringCount <= 0) {
       return;
     }
     final int rgb = ringColorFor(ringCount);
-    final PlayerModel model = getParentModel();
-    submitArmRings(poseStack, collector, model.rightArm, ringCount, rgb, state.ageInTicks, 1.0F);
-    submitArmRings(poseStack, collector, model.leftArm, ringCount, rgb, state.ageInTicks, -1.0F);
+    final PlayerModel<AbstractClientPlayer> model = getParentModel();
+    submitArmRings(poseStack, buffers, model.rightArm, ringCount, rgb, ageInTicks, 1.0F);
+    submitArmRings(poseStack, buffers, model.leftArm, ringCount, rgb, ageInTicks, -1.0F);
   }
 
   public static int ringCountFor(final ItemStack mainOrRight, final ItemStack offOrLeft) {
@@ -98,7 +103,7 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
 
   private static void submitArmRings(
       final PoseStack poseStack,
-      final SubmitNodeCollector collector,
+      final MultiBufferSource buffers,
       final ModelPart arm,
       final int ringCount,
       final int rgb,
@@ -118,14 +123,12 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
       poseStack.pushPose();
       poseStack.translate(0.0F, FIRST_RING_Y + i * RING_Y_SPACING, 0.0F);
       final float tiltSign = (i % 2 == 0) ? 1.0F : -1.0F;
-      poseStack.rotateDegrees(Axis.XP, RING_TILT_DEGREES * tiltSign);
-      poseStack.rotateDegrees(Axis.YP, ageInTicks * RING_SPIN_SPEED * spinDir + i * 55.0F);
+      poseStack.mulPose(Axis.XP.rotationDegrees(RING_TILT_DEGREES * tiltSign));
+      poseStack.mulPose(
+          Axis.YP.rotationDegrees(ageInTicks * RING_SPIN_SPEED * spinDir + i * 55.0F));
       final float radius = RING_RADIUS + i * 0.014F;
 
-      collector.submitCustomGeometry(
-          poseStack,
-          RING_RENDER_TYPE,
-          (pose, buffer) -> emitRingQuadStrip(pose, buffer, radius, r, g, b));
+      emitRingQuadStrip(poseStack.last(), buffers.getBuffer(RING_RENDER_TYPE), radius, r, g, b);
       poseStack.popPose();
     }
     poseStack.popPose();
@@ -169,11 +172,12 @@ public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerMo
       final float u,
       final float v) {
     buffer
-        .addVertex(matrix, x, y, z)
-        .setColor(r, g, b, RING_ALPHA)
-        .setUv(u, v)
-        .setOverlay(OverlayTexture.NO_OVERLAY)
-        .setLight(LightCoordsUtil.FULL_BRIGHT)
-        .setNormal(pose, 0.0F, 1.0F, 0.0F);
+        .vertex(matrix, x, y, z)
+        .color(r, g, b, RING_ALPHA)
+        .uv(u, v)
+        .overlayCoords(OverlayTexture.NO_OVERLAY)
+        .uv2(LightTexture.FULL_BRIGHT)
+        .normal(pose.normal(), 0.0F, 1.0F, 0.0F)
+        .endVertex();
   }
 }
