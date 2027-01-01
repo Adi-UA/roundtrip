@@ -14,6 +14,7 @@ Done means: A playable multi-loader Minecraft mod (Fabric, NeoForge, Forge) with
 - V1 weapon roster & progression (7 weapons + lore guidebook): Wooden Boomerang, Enchanted Boomerang, Ice Boomerang, Flamarang, Thorn Chakram (single, bouncing + poison), a mid-game stackable disc (stack of 3, e.g., Prismarine/Amethyst Disc), and Light Disc (late-game, stack of 5). Single boomerangs have normal vanilla durability; stackable discs have no durability so they stack cleanly. Includes an in-game guidebook explaining this in a lore-friendly way.
 - Enchantments & combat: Single boomerangs support vanilla melee enchantments (Sharpness, Smite, Bane of Arthropods, Knockback, Fire Aspect, Looting, Unbreaking, Mending) plus two data-driven custom enchantments: **Windthrow** (range & speed) and **Ricochet** (extra wall bounces). Stackable discs are unenchantable so stacks never break.
 - Code layout (`common/src/main/java/com/roundtrip/`): Domain-first layout with consistent naming — `platform/` (`PlatformHelper`), `registry/` (`ModItems`, `ModEntities`, `ModTags`), `boomerang/` (`BoomerangStats`, `BoomerangItem`, `BoomerangEntity`) + `boomerang/rules/` (`FlightRules`, `ImpactRules`, `CatchRules`), `guide/` (`GuideBookItem`), and `client/` (`BoomerangRenderer`, `BoomerangEffects`). Pure logic (`BoomerangStats`, `FlightRules`) has zero Minecraft imports.
+- Modpack & server-admin friendliness: Expose predictable tuning knobs as world **gamerules** (e.g. damage multiplier, range multiplier, max bounce cap) plus **datapack tags** for recipes/loot/enchantments. Keep mixin footprint near-zero and test compatibility so Roundtrip drops cleanly into modpacks.
 
 ## Open now
 
@@ -22,7 +23,6 @@ Done means: A playable multi-loader Minecraft mod (Fabric, NeoForge, Forge) with
 ## Open later
 
 - Mod compatibility (Jade tooltips, Better Combat, enchantments), waits for core weapon roster & entity design.
-- Configuration surface (gamerules vs. config file + datapack tags), waits for flight feel and weapon stats.
 - Publishing pipeline (Modrinth / CurseForge / GitHub Actions CI), waits for first playable multi-loader build.
 
 ## Not clear yet
