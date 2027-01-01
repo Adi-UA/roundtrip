@@ -17,9 +17,9 @@ public final class RoundtripKeybinds {
   public static final KeyMapping AETHER_BURST =
       new KeyMapping(
           "key.roundtrip.aether_burst",
-          InputConstants.Type.KEYBOARD,
+          InputConstants.Type.KEYSYM,
           InputConstants.KEY_R,
-          KeyMapping.Category.GAMEPLAY);
+          KeyMapping.CATEGORY_GAMEPLAY);
 
   private RoundtripKeybinds() {}
 

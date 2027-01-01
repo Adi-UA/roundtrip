@@ -8,17 +8,22 @@ import com.roundtrip.client.BoomerangRenderer;
 import com.roundtrip.client.RoundtripKeybinds;
 import com.roundtrip.registry.ModEntities;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.player.AvatarRenderer;
-import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** Client-only Forge entry point for Roundtrip renderers, arm rings, keybinds, and effects. */
-@Mod.EventBusSubscriber(modid = Roundtrip.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(
+    modid = Roundtrip.MOD_ID,
+    bus = Mod.EventBusSubscriber.Bus.MOD,
+    value = Dist.CLIENT)
 public final class RoundtripForgeClient {
   private RoundtripForgeClient() {}
 
@@ -30,8 +35,8 @@ public final class RoundtripForgeClient {
 
   @SubscribeEvent
   public static void addLayers(final EntityRenderersEvent.AddLayers event) {
-    for (final PlayerModelType type : event.getModelTypes()) {
-      if (event.getPlayerRenderer(type) instanceof AvatarRenderer<?> renderer) {
+    for (final PlayerSkin.Model skin : event.getSkins()) {
+      if (event.getPlayerSkin(skin) instanceof PlayerRenderer renderer) {
         renderer.addLayer(new ArmRingsLayer(renderer));
       }
     }
@@ -42,8 +47,13 @@ public final class RoundtripForgeClient {
     event.register(RoundtripKeybinds.AETHER_BURST);
   }
 
+  /** Ticks arrive on Forge's game bus, while the events above use the mod's own bus. */
   @SubscribeEvent
-  public static void onClientTick(final TickEvent.ClientTickEvent.Post event) {
+  public static void listenForTicks(final FMLClientSetupEvent event) {
+    MinecraftForge.EVENT_BUS.addListener(RoundtripForgeClient::onClientTick);
+  }
+
+  private static void onClientTick(final TickEvent.ClientTickEvent.Post event) {
     RoundtripKeybinds.onClientTick(Minecraft.getInstance(), RoundtripForge::sendExpandToServer);
   }
 }

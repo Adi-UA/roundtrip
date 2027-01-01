@@ -22,13 +22,16 @@ public final class BoomerangEffects {
   private static final double TRAIL_BACK_OFFSET = 0.30;
   private static final double BLADE_Y_OFFSET = 0.15;
 
-  private static final DustParticleOptions ICE_MIST = new DustParticleOptions(0xB8E8F7, 0.70F);
-  private static final DustParticleOptions THORN_EMERALD = new DustParticleOptions(0x8BD99F, 0.75F);
-  private static final DustParticleOptions PRISMARINE_AQUA =
-      new DustParticleOptions(0x94E6E2, 0.75F);
-  private static final DustParticleOptions RADIANT_GOLD = new DustParticleOptions(0xFFF0BD, 0.85F);
+  private static final DustParticleOptions ICE_MIST = dust(0xB8E8F7, 0.70F);
+  private static final DustParticleOptions THORN_EMERALD = dust(0x8BD99F, 0.75F);
+  private static final DustParticleOptions PRISMARINE_AQUA = dust(0x94E6E2, 0.75F);
+  private static final DustParticleOptions RADIANT_GOLD = dust(0xFFF0BD, 0.85F);
 
   private BoomerangEffects() {}
+
+  private static DustParticleOptions dust(final int rgb, final float scale) {
+    return new DustParticleOptions(Vec3.fromRGB24(rgb).toVector3f(), scale);
+  }
 
   /** Pure guard keeping trail particles out of the local player's eyes on throw and catch. */
   public static boolean shouldSpawnTrail(final int entityTickCount, final double cameraDistSqr) {
@@ -37,7 +40,7 @@ public final class BoomerangEffects {
 
   public static void spawnFlightTrail(final BoomerangEntity entity) {
     final Vec3 pos = entity.position();
-    final Vec3 cameraPos = Minecraft.getInstance().gameRenderer.mainCamera().position();
+    final Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
     if (!shouldSpawnTrail(entity.tickCount, pos.distanceToSqr(cameraPos))) {
       return;
     }
