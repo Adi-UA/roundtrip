@@ -23,21 +23,14 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Dev-only multi-cut cinematic camera and frame-stepped capture director. Captures 60fps frames
- * with damped micro-camera shake, signed FOV punch-in, climax hitstop holds, and dynamic
- * light-block flashes.
+ * with C2-continuous slow-motion speed ramps and dynamic light-block flashes.
  */
 public final class CinematicDirector {
-  private static final int NORMAL_SUBFRAMES = 4;
-  private static final int SLOW_MO_SUBFRAMES = 10;
-
   private final ClientGameTestContext context;
   private final TestSingleplayerContext world;
   private final Path outputRoot;
   private final int width;
   private final int height;
-  private double shakeAmplitude = 0.0;
-  private double fovPunch = 0.0;
-  private int hitstopFramesRemaining = 0;
 
   public CinematicDirector(
       final ClientGameTestContext context,
@@ -96,19 +89,6 @@ public final class CinematicDirector {
   }
 
   /**
-   * Injects a damped micro-camera shake, signed FOV punch (negative = punch in!), and climax
-   * hitstop hold frames.
-   */
-  public void triggerImpactImpulse(
-      final double shakeAmplitude, final double fovPunch, final int hitstopFrames) {
-    this.shakeAmplitude = Math.max(this.shakeAmplitude, shakeAmplitude);
-    if (Math.abs(fovPunch) >= Math.abs(this.fovPunch)) {
-      this.fovPunch = fovPunch;
-    }
-    this.hitstopFramesRemaining = Math.max(this.hitstopFramesRemaining, hitstopFrames);
-  }
-
-  /**
    * Places or clears an invisible level-15 light block so shader scenes physically flash on blast.
    */
   public static void setFlashLight(final ServerLevel level, final BlockPos pos, final boolean on) {
@@ -123,9 +103,8 @@ public final class CinematicDirector {
   public record CameraCut(int startTick, CameraSpline spline) {}
 
   /**
-   * Captures a multi-cut or continuous-arc choreographed scene with zero artificial shake or
-   * hitstop, using sub-tick interpolation (more frames per tick during slow-mo) so every ricochet,
-   * arm ring, and burst reads effortlessly.
+   * Captures a multi-cut or continuous-arc choreographed scene using C2-continuous speed ramping
+   * into and out of slow-motion windows so pacing eases naturally without abrupt speed cuts.
    */
   public int captureMultiCut(
       final String sceneName,
@@ -135,16 +114,33 @@ public final class CinematicDirector {
       final BiConsumer<ServerLevel, Integer> onServerTick) {
     final Path sceneDir = outputRoot.resolve(sceneName);
     cleanDirectory(sceneDir);
+    final SpeedRamp speedRamp = SpeedRamp.fromPredicate(totalTicks, isSlowMoTick);
 
     int frameIdx = 0;
     int activeCutIdx = 0;
+    int currentTick = 0;
+    int lastSyncedServerTick = -1;
+    double simTime = 0.0;
     // Freeze the simulation clock so shader screenshot time never drifts server physics!
     world.getServer().runOnServer(server -> server.tickRateManager().setFrozen(true));
     context.waitTicks(2);
     try {
-      for (int tick = 0; tick < totalTicks; tick++) {
-        final int currentTick = tick;
-        while (activeCutIdx + 1 < cuts.size() && tick >= cuts.get(activeCutIdx + 1).startTick()) {
+      world.getServer().runOnServer(server -> onServerTick.accept(server.overworld(), 0));
+      while (simTime < totalTicks) {
+        final int targetTick = (int) Math.floor(simTime);
+        while (currentTick < targetTick) {
+          world.getServer().runOnServer(server -> server.tickRateManager().stepGameIfPaused(1));
+          context.waitTicks(2);
+          currentTick++;
+          if (currentTick < totalTicks) {
+            final int tickForHook = currentTick;
+            world
+                .getServer()
+                .runOnServer(server -> onServerTick.accept(server.overworld(), tickForHook));
+          }
+        }
+        while (activeCutIdx + 1 < cuts.size()
+            && currentTick >= cuts.get(activeCutIdx + 1).startTick()) {
           activeCutIdx++;
         }
         final CameraCut cut = cuts.get(activeCutIdx);
@@ -152,53 +148,27 @@ public final class CinematicDirector {
             activeCutIdx + 1 < cuts.size() ? cuts.get(activeCutIdx + 1).startTick() : totalTicks;
         final int cutDuration = Math.max(1, cutEnd - cut.startTick());
 
-        world
-            .getServer()
-            .runOnServer(server -> onServerTick.accept(server.overworld(), currentTick));
+        final float dt = (float) Math.clamp(simTime - currentTick, 0.0, 0.999);
+        final double u = (simTime - cut.startTick()) / cutDuration;
+        final CameraSpline.Pose pose = cut.spline().sample(u);
+        final boolean syncServer = currentTick != lastSyncedServerTick;
+        lastSyncedServerTick = currentTick;
+        syncCameraPose(pose, syncServer);
 
-        final int subFrames = isSlowMoTick.test(tick) ? SLOW_MO_SUBFRAMES : NORMAL_SUBFRAMES;
-        for (int s = 0; s < subFrames; s++) {
-          final float dt = (float) s / subFrames;
-          final double u = ((tick - cut.startTick()) + dt) / cutDuration;
-          final CameraSpline.Pose pose = cut.spline().sample(u);
-          syncCameraPose(pose, s == 0);
-          final String name = String.format("frame_%04d", frameIdx++);
-          context.takeScreenshot(
-              TestScreenshotOptions.of(name)
-                  .disableCounterPrefix()
-                  .withDeltaTicks(dt)
-                  .withSize(width, height)
-                  .withDestinationDir(sceneDir));
-        }
-        // Advance the simulation by EXACTLY 1 deterministic tick, then let client sync packets.
-        world.getServer().runOnServer(server -> server.tickRateManager().stepGameIfPaused(1));
-        context.waitTicks(2);
+        final String name = String.format("frame_%04d", frameIdx++);
+        context.takeScreenshot(
+            TestScreenshotOptions.of(name)
+                .disableCounterPrefix()
+                .withDeltaTicks(dt)
+                .withSize(width, height)
+                .withDestinationDir(sceneDir));
+
+        simTime += speedRamp.ticksPerFrameAt(simTime);
       }
     } finally {
       world.getServer().runOnServer(server -> server.tickRateManager().setFrozen(false));
-      this.shakeAmplitude = 0.0;
-      this.fovPunch = 0.0;
-      this.hitstopFramesRemaining = 0;
     }
     return frameIdx;
-  }
-
-  private CameraSpline.Pose applyImpactImpulse(final CameraSpline.Pose base, final int frameIndex) {
-    if (shakeAmplitude < 1e-3 && Math.abs(fovPunch) < 0.05) {
-      return base;
-    }
-    final double sx = Math.sin(frameIndex * 2.7) * shakeAmplitude;
-    final double sy = Math.cos(frameIndex * 3.9) * shakeAmplitude * 0.75;
-    final float yawJitter = (float) (Math.sin(frameIndex * 3.1) * shakeAmplitude * 2.0);
-    final float pitchJitter = (float) (Math.cos(frameIndex * 4.3) * shakeAmplitude * 1.6);
-    final int punchedFov = Math.clamp((int) Math.round(base.fov() + fovPunch), 36, 95);
-    shakeAmplitude *= 0.80;
-    fovPunch *= 0.82;
-    return new CameraSpline.Pose(
-        base.position().add(sx, sy, 0.0),
-        base.yaw() + yawJitter,
-        base.pitch() + pitchJitter,
-        punchedFov);
   }
 
   private void syncCameraPose(final CameraSpline.Pose pose, final boolean syncServer) {

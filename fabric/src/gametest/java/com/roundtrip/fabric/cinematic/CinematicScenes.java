@@ -134,7 +134,7 @@ public final class CinematicScenes {
             CinematicActor.crouchAnticipate(ranger.get(), true);
           } else if (tick == 14) {
             CinematicActor.leapToward(ranger.get(), p(0.0, 1.0, 6.0), 0.20, 0.24);
-            CinematicActor.throwWeapon(
+            CinematicActor.throwLevel(
                 lvl,
                 ranger.get(),
                 (BoomerangItem) ModItems.WOODEN_BOOMERANG,
@@ -143,7 +143,7 @@ public final class CinematicScenes {
           } else if (tick > 24 && tick < 38) {
             CinematicActor.runToward(ranger.get(), p(1.6, 1.0, 3.4), 0.18);
           } else if (tick == 41) {
-            CinematicActor.throwWeapon(
+            CinematicActor.throwLevel(
                 lvl,
                 ranger.get(),
                 (BoomerangItem) ModItems.ENCHANTED_BOOMERANG,
@@ -151,7 +151,7 @@ public final class CinematicScenes {
                 1.08F);
           } else if (tick == 62) {
             CinematicActor.leapToward(ranger.get(), p(-1.0, 1.0, 5.0), 0.26, 0.32);
-            CinematicActor.throwWeapon(
+            CinematicActor.throwLevel(
                 lvl,
                 ranger.get(),
                 (BoomerangItem) ModItems.ENCHANTED_BOOMERANG,
@@ -163,7 +163,7 @@ public final class CinematicScenes {
 
   /**
    * Scene 3: Two companions back to back on a snowy twilight bridge, caught in one steady pull-back
-   * shot. Glacier Boomerang clears the west side while Cinderwing clears the east.
+   * shot. Cinderwing clears the west side (-X) while Glacier Boomerang clears the east (+X).
    */
   private static void shootFireAndIce(
       final CinematicDirector director, final TestSingleplayerContext world) {
@@ -230,9 +230,9 @@ public final class CinematicScenes {
             CinematicActor.crouchAnticipate(fireHero.get(), true);
             CinematicActor.crouchAnticipate(iceHero.get(), true);
           } else if (tick == 16 || tick == 44) {
-            CinematicActor.throwWeapon(
+            CinematicActor.throwLevel(
                 lvl, fireHero.get(), (BoomerangItem) ModItems.FLAMARANG, p(-11.0, 5.3, 6.0), 1.0F);
-            CinematicActor.throwWeapon(
+            CinematicActor.throwLevel(
                 lvl,
                 iceHero.get(),
                 (BoomerangItem) ModItems.ICE_BOOMERANG,
@@ -309,14 +309,14 @@ public final class CinematicScenes {
             CinematicActor.crouchAnticipate(tideHero.get(), true);
           } else if (tick == 12) {
             CinematicActor.leapToward(tideHero.get(), p(0.0, 2.0, 4.5), 0.28, 0.32);
-            CinematicActor.throwWeapon(
+            CinematicActor.throwLevel(
                 lvl,
                 tideHero.get(),
                 (BoomerangItem) ModItems.PRISMARINE_DISC,
                 p(-5.0, 3.3, 9.0),
                 1.00F);
           } else if (tick == 15) {
-            CinematicActor.throwWeapon(
+            CinematicActor.throwLevel(
                 lvl,
                 tideHero.get(),
                 (BoomerangItem) ModItems.PRISMARINE_DISC,
@@ -324,7 +324,7 @@ public final class CinematicScenes {
                 1.12F);
           } else if (tick == 18) {
             centerDisc.set(
-                CinematicActor.throwWeapon(
+                CinematicActor.throwLevel(
                     lvl,
                     tideHero.get(),
                     (BoomerangItem) ModItems.PRISMARINE_DISC,
@@ -417,7 +417,7 @@ public final class CinematicScenes {
           } else if (tick == 12) {
             CinematicActor.leapToward(aetherHero.get(), p(0.0, 2.0, 3.5), 0.30, 0.34);
             volley.add(
-                CinematicActor.throwWeapon(
+                CinematicActor.throwLevel(
                     lvl,
                     aetherHero.get(),
                     (BoomerangItem) ModItems.LIGHT_DISC,
@@ -425,7 +425,7 @@ public final class CinematicScenes {
                     1.00F));
           } else if (tick == 14) {
             volley.add(
-                CinematicActor.throwWeapon(
+                CinematicActor.throwLevel(
                     lvl,
                     aetherHero.get(),
                     (BoomerangItem) ModItems.LIGHT_DISC,
@@ -433,7 +433,7 @@ public final class CinematicScenes {
                     1.08F));
           } else if (tick == 16) {
             volley.add(
-                CinematicActor.throwWeapon(
+                CinematicActor.throwLevel(
                     lvl,
                     aetherHero.get(),
                     (BoomerangItem) ModItems.LIGHT_DISC,
@@ -441,7 +441,7 @@ public final class CinematicScenes {
                     1.16F));
           } else if (tick == 18) {
             volley.add(
-                CinematicActor.throwWeapon(
+                CinematicActor.throwLevel(
                     lvl,
                     aetherHero.get(),
                     (BoomerangItem) ModItems.LIGHT_DISC,
@@ -449,7 +449,7 @@ public final class CinematicScenes {
                     1.24F));
           } else if (tick == 20) {
             volley.add(
-                CinematicActor.throwWeapon(
+                CinematicActor.throwLevel(
                     lvl,
                     aetherHero.get(),
                     (BoomerangItem) ModItems.LIGHT_DISC,

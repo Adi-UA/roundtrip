@@ -104,14 +104,16 @@ public final class CinematicActor {
     }
   }
 
-  /** Launches a real {@link BoomerangEntity} from {@code actor} aimed at {@code worldTarget}. */
-  public static BoomerangEntity throwWeapon(
+  /**
+   * Launches a real {@link BoomerangEntity} horizontally at chest height toward {@code
+   * worldTarget}'s X/Z coordinates, ignoring {@code worldTarget.y} so leaping actors stay level.
+   */
+  public static BoomerangEntity throwLevel(
       final ServerLevel level,
       final Mannequin actor,
       final BoomerangItem weapon,
       final Vec3 worldTarget,
       final float throwPitch) {
-    // Keep throw level at chest height so leaping actors never fire straight into the floor.
     final Vec3 levelTarget =
         new Vec3(worldTarget.x, actor.getEyePosition().y - 0.15, worldTarget.z);
     return throwWeaponAt(level, actor, weapon, levelTarget, throwPitch);

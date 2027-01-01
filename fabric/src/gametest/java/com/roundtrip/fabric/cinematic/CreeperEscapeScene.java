@@ -115,7 +115,7 @@ final class CreeperEscapeScene {
       creeper.ignite();
     } else if (tick == THROW_TICK) {
       chakram =
-          CinematicActor.throwWeapon(
+          CinematicActor.throwLevel(
               level, hero, (BoomerangItem) ModItems.THORN_CHAKRAM, p(5.0, 2.2, 9.0), 1.15F);
     } else if (tick == BLINK_TICK) {
       if (!chakram.triggerJadeBlink(level, hero)) {
@@ -126,7 +126,7 @@ final class CreeperEscapeScene {
       CinematicActor.aimAt(hero, p(0.0, 2.2, 4.0));
     } else if (tick == COUNTER_THROW_TICK) {
       CinematicActor.leapToward(hero, p(0.0, 1.0, 9.0), 0.22, 0.30);
-      CinematicActor.throwWeapon(
+      CinematicActor.throwLevel(
           level, hero, (BoomerangItem) ModItems.THORN_CHAKRAM, p(0.0, 2.0, 5.0), 1.05F);
     }
   }

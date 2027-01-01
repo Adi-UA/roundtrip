@@ -22,6 +22,10 @@ import net.minecraft.world.phys.Vec3;
 final class DuelScene {
   private static final int TOTAL_TICKS = 162;
   private static final double RUN_SPEED = 0.36;
+  private static final int OPENING_JADE_THROW_TICK = 11;
+  private static final int OPENING_AETHER_THROW_TICK = 14;
+  private static final int SECOND_CUT_TICK = 28;
+  private static final int BURST_THROW_TICK = 30;
   private static final int BURST_TICK = 36;
   private static final int BLAST_OFF_TICK = BURST_TICK + 4;
   private static final int RESCUE_THROW_TICK = 46;
@@ -29,6 +33,7 @@ final class DuelScene {
   private static final int DIVE_TICK = 70;
   private static final int DIVE_THROW_TICK = 74;
   private static final int DAIS_LEAP_TICK = 90;
+  private static final int FLANK_VOLLEY_TICK = 98;
   private static final int FLANK_THROW_TICK = 108;
   private static final int FLANK_BLINK_TICK = 114;
   private static final int LAST_THROW_TICK = 132;
@@ -114,7 +119,7 @@ final class DuelScene {
             List.of(p(1.5, 4.0, -1.0), p(-3.0, 4.8, 5.0), p(-5.2, 4.7, 11.5)),
             List.of(p(0.0, 4.2, 14.0), p(0.0, 4.1, 13.0), p(-0.3, 4.2, 12.5))),
         cut(
-            28,
+            SECOND_CUT_TICK,
             List.of(p(-8.0, 5.2, 3.5), p(-10.5, 5.0, 3.0), p(-12.5, 5.2, 3.5)),
             List.of(p(-1.2, 4.2, 10.0), p(-2.5, 4.3, 9.0), p(-7.2, 5.6, 8.4))),
         cut(
@@ -144,9 +149,22 @@ final class DuelScene {
     jade.setHealth(jade.getMaxHealth());
     aether.setHealth(aether.getMaxHealth());
     CinematicActor.swingAheadOfThrows(
-        jade, tick, 11, RESCUE_THROW_TICK, DIVE_THROW_TICK, FLANK_THROW_TICK, LAST_THROW_TICK);
-    CinematicActor.swingAheadOfThrows(aether, tick, 14, 30, DIVE_TICK - 5, 98, LAST_THROW_TICK);
-    if (tick < 28) {
+        jade,
+        tick,
+        OPENING_JADE_THROW_TICK,
+        RESCUE_THROW_TICK,
+        DIVE_THROW_TICK,
+        FLANK_THROW_TICK,
+        LAST_THROW_TICK);
+    CinematicActor.swingAheadOfThrows(
+        aether,
+        tick,
+        OPENING_AETHER_THROW_TICK,
+        BURST_THROW_TICK,
+        DIVE_TICK - 5,
+        FLANK_VOLLEY_TICK,
+        LAST_THROW_TICK);
+    if (tick < SECOND_CUT_TICK) {
       openingCharge(level, tick);
     } else if (tick < RESCUE_BLINK_TICK + 6) {
       blastOffBridgeAndBlinkBack(level, tick);
@@ -165,9 +183,9 @@ final class DuelScene {
       CinematicActor.runToward(jade, p(0.0, 3.0, 8.0), RUN_SPEED);
       CinematicActor.runToward(aether, p(0.0, 3.0, 16.0), RUN_SPEED);
     }
-    if (tick == 11) {
+    if (tick == OPENING_JADE_THROW_TICK) {
       chakram = throwLevel(level, jade, ModItems.THORN_CHAKRAM, p(5.0, 4.2, 12.3));
-    } else if (tick == 14) {
+    } else if (tick == OPENING_AETHER_THROW_TICK) {
       disc = throwLevel(level, aether, ModItems.LIGHT_DISC, jade.position());
     } else if (tick == 16) {
       CinematicActor.leapToward(jade, p(-3.0, 3.0, 9.0), 0.70, 0.36);
@@ -180,7 +198,7 @@ final class DuelScene {
       CinematicActor.runToward(aether, p(2.2, 3.0, 15.0), RUN_SPEED);
       CinematicActor.runToward(jade, p(-2.6, 3.0, 8.5), RUN_SPEED);
     }
-    if (tick == 30) {
+    if (tick == BURST_THROW_TICK) {
       disc = throwLevel(level, aether, ModItems.LIGHT_DISC, p(0.6, 4.2, 8.0));
     } else if (tick == BURST_TICK) {
       solarBurst(level);
@@ -221,14 +239,14 @@ final class DuelScene {
     } else if (tick > DAIS_LEAP_TICK && tick < FLANK_THROW_TICK) {
       CinematicActor.runToward(jade, p(tick < 99 ? -2.5 : 1.5, 3.0, 18.0), RUN_SPEED);
     }
-    if (tick == 98 || tick == 102) {
+    if (tick == FLANK_VOLLEY_TICK || tick == FLANK_VOLLEY_TICK + 4) {
       disc =
           CinematicActor.throwWeaponAt(
               level,
               aether,
               (BoomerangItem) ModItems.LIGHT_DISC,
-              jade.getEyePosition().add(tick == 98 ? 1.6 : -1.6, -0.5, 0.0),
-              1.0F + (tick - 98) * 0.03F);
+              jade.getEyePosition().add(tick == FLANK_VOLLEY_TICK ? 1.6 : -1.6, -0.5, 0.0),
+              1.0F + (tick - FLANK_VOLLEY_TICK) * 0.03F);
     } else if (tick == FLANK_THROW_TICK) {
       chakram =
           CinematicActor.throwWeaponAt(
@@ -273,7 +291,7 @@ final class DuelScene {
 
   private static BoomerangEntity throwLevel(
       final ServerLevel level, final Mannequin thrower, final Item weapon, final Vec3 target) {
-    return CinematicActor.throwWeapon(level, thrower, (BoomerangItem) weapon, target, 1.1F);
+    return CinematicActor.throwLevel(level, thrower, (BoomerangItem) weapon, target, 1.1F);
   }
 
   private void jadeBlink(final ServerLevel level) {
