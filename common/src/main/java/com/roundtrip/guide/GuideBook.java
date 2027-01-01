@@ -1,17 +1,16 @@
 package com.roundtrip.guide;
 
-import java.util.List;
-import java.util.stream.IntStream;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.item.WrittenBookItem;
 
 /**
  * Builds the lore-friendly Roundtrip Guide as a vanilla written book with translatable pages so it
- * works natively across Fabric, NeoForge, and Forge in every language.
+ * works natively across Fabric and Forge in every language.
  */
 public final class GuideBook {
   public static final int PAGE_COUNT = 6;
@@ -21,18 +20,21 @@ public final class GuideBook {
   private GuideBook() {}
 
   public static ItemStack create() {
-    final List<Filterable<Component>> pages =
-        IntStream.rangeClosed(1, PAGE_COUNT)
-            .mapToObj(
-                page ->
-                    Filterable.<Component>passThrough(
-                        Component.translatable("book.roundtrip.guide.page." + page)))
-            .toList();
+    final ListTag pages = new ListTag();
+    for (int page = 1; page <= PAGE_COUNT; page++) {
+      final Component text = Component.translatable("book.roundtrip.guide.page." + page);
+      pages.add(StringTag.valueOf(Component.Serializer.toJson(text)));
+    }
     final ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-    book.set(
-        DataComponents.WRITTEN_BOOK_CONTENT,
-        new WrittenBookContent(Filterable.passThrough(TITLE), AUTHOR, 0, pages, true));
-    book.set(DataComponents.ITEM_NAME, Component.translatable("item.roundtrip.guide_book"));
+    final CompoundTag tag = book.getOrCreateTag();
+    tag.putString(WrittenBookItem.TAG_TITLE, TITLE);
+    tag.putString(WrittenBookItem.TAG_AUTHOR, AUTHOR);
+    tag.put(WrittenBookItem.TAG_PAGES, pages);
+    tag.putBoolean(WrittenBookItem.TAG_RESOLVED, true);
+    // Vanilla shows custom item names in italics unless told otherwise.
+    book.setHoverName(
+        Component.translatable("item.roundtrip.guide_book")
+            .withStyle(style -> style.withItalic(false)));
     return book;
   }
 }

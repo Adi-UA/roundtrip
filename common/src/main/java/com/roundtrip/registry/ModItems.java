@@ -1,14 +1,12 @@
 package com.roundtrip.registry;
 
 import com.roundtrip.Roundtrip;
-import com.roundtrip.boomerang.BoomerangItem;
 import com.roundtrip.boomerang.BoomerangStats;
 import com.roundtrip.boomerang.BoomerangStats.HitEffect;
-import java.util.function.Function;
+import com.roundtrip.boomerang.StackableDiscItem;
+import com.roundtrip.platform.PlatformHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 
@@ -58,26 +56,17 @@ public final class ModItems {
           new BoomerangStats(1.52, 1.88, 24.0, 10.0F, 0.60F, 4, 0, 5, 0, HitEffect.NONE),
           new Item.Properties().rarity(Rarity.EPIC));
 
-  private static final int BOOMERANG_ENCHANTABILITY = 14;
-
   private ModItems() {}
 
   public static void register() {}
 
   private static Item registerBoomerang(
-      final String path, final BoomerangStats stats, final Item.Properties baseProperties) {
-    final Item.Properties configured =
+      final String path, final BoomerangStats stats, final Item.Properties properties) {
+    final Item item =
         stats.isDurable()
-            ? baseProperties.durability(stats.durability()).enchantable(BOOMERANG_ENCHANTABILITY)
-            : baseProperties.stacksTo(stats.maxStackSize());
-    return register(path, props -> new BoomerangItem(stats, props), configured);
-  }
-
-  private static Item register(
-      final String path,
-      final Function<Item.Properties, Item> factory,
-      final Item.Properties properties) {
-    final ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Roundtrip.id(path));
-    return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+            ? PlatformHelper.INSTANCE.createDurableBoomerang(
+                stats, properties.durability(stats.durability()))
+            : new StackableDiscItem(stats, properties.stacksTo(stats.maxStackSize()));
+    return Registry.register(BuiltInRegistries.ITEM, Roundtrip.id(path), item);
   }
 }

@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 
-/** Creative-inventory tab definition shared by Fabric, NeoForge, and Forge. */
+/** Creative-inventory tab definition shared by Fabric and Forge. */
 public final class ModCreativeTab {
   public static final ResourceKey<CreativeModeTab> MAIN =
       ResourceKey.create(Registries.CREATIVE_MODE_TAB, Roundtrip.id("main"));
