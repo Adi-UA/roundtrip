@@ -28,10 +28,14 @@ repositories {
 	maven fg.minecraftLibsMaven
 }
 
+// The Apple Silicon build of lwjgl-freetype is only on Mojang's library maven, so Maven Central
+// must not claim the module first.
+repositories.named('MavenRepo') {
+	content { excludeModule 'org.lwjgl', 'lwjgl-freetype' }
+}
+
 dependencies {
 	implementation minecraft.dependency("net.minecraftforge:forge:${forge_minecraft_version}-${forge_version}")
-	annotationProcessor "net.minecraftforge:eventbus-validator:${eventbus_version}"
-	gametestAnnotationProcessor "net.minecraftforge:eventbus-validator:${eventbus_version}"
 }
 
 minecraft {
