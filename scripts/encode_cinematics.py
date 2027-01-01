@@ -18,9 +18,30 @@ SCENE_ORDER = [
     "solar_burst",
 ]
 
+MAX_GIF_BYTES = 10_000_000
+# (frames per second, width in pixels), smoothest first
+GIF_SETTINGS = [(20, 540), (15, 540), (15, 480), (12, 480), (12, 420), (10, 400), (8, 400), (8, 360)]
+
 
 def run(cmd: list[str]) -> None:
     subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+def encode_gif(source: list[str], gif_path: Path) -> None:
+    """Writes the smoothest GIF from GIF_SETTINGS that stays under GitHub's image size limit."""
+    for gif_fps, width in GIF_SETTINGS:
+        scale = f"fps={gif_fps},scale={width}:-1:flags=lanczos"
+        run([
+            "ffmpeg", "-y", *source,
+            "-filter_complex",
+            f"{scale},split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];"
+            "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
+            "-loop", "0",
+            str(gif_path),
+        ])
+        if gif_path.stat().st_size <= MAX_GIF_BYTES:
+            return
+    raise RuntimeError(f"{gif_path} is over {MAX_GIF_BYTES} bytes at every GIF setting")
 
 
 def encode_scene(scene_dir: Path, out_root: Path, fps: int) -> Path | None:
@@ -52,25 +73,8 @@ def encode_scene(scene_dir: Path, out_root: Path, fps: int) -> Path | None:
         str(clip_mp4),
     ])
 
-    # 2. Crisp Modrinth/GitHub Hero GIF (14fps @ 540p, 160-color diff palette -> ~3-5 MB)
-    palette = clips_dir / f"{name}_palette.png"
-    run([
-        "ffmpeg", "-y",
-        "-framerate", str(fps),
-        "-i", pattern,
-        "-vf", "fps=14,scale=540:-1:flags=lanczos,palettegen=max_colors=160:stats_mode=diff",
-        str(palette),
-    ])
-    run([
-        "ffmpeg", "-y",
-        "-framerate", str(fps),
-        "-i", pattern,
-        "-i", str(palette),
-        "-lavfi", "fps=14,scale=540:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=sierra2_4a",
-        "-loop", "0",
-        str(gif_path),
-    ])
-    palette.unlink(missing_ok=True)
+    # 2. Modrinth/GitHub hero GIF
+    encode_gif(["-framerate", str(fps), "-i", pattern], gif_path)
 
     # 3. 3x3 contact sheet for fast visual review
     step = max(1, len(frames) // 9)
@@ -111,7 +115,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", default="run/fabric/cinematic", help="Captured frames root")
     parser.add_argument("--output", default="media", help="Output media root")
-    parser.add_argument("--fps", type=int, default=40, help="Output primary playback FPS")
+    parser.add_argument("--fps", type=int, default=60, help="Output primary playback FPS")
     args = parser.parse_args()
 
     if shutil.which("ffmpeg") is None:
@@ -131,7 +135,9 @@ def main() -> int:
         if (out_root / "clips" / f"{name}.mp4").is_file()
     ]
     if clips:
-        stitch_trailer(clips, out_root / "roundtrip_trailer.mp4")
+        trailer = out_root / "roundtrip_trailer.mp4"
+        stitch_trailer(clips, trailer)
+        encode_gif(["-i", str(trailer)], out_root / "gifs" / "roundtrip_trailer.gif")
     else:
         print(f"No captured scenes found in {in_root}", file=sys.stderr)
         return 1
