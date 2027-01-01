@@ -1,0 +1,179 @@
+package com.roundtrip.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.roundtrip.Roundtrip;
+import com.roundtrip.registry.ModItems;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
+
+/**
+ * Renders luminous concentric rings orbiting each arm of a player holding high-tier weapons: 1 jade
+ * ring for Jade Chakram, 2 aqua rings for Tideglass Disc, and 3 starlight-gold rings for Aether
+ * Disc. Uses standard emissive entity rendering so it stays compatible with Sodium and Iris
+ * shaders.
+ */
+public final class ArmRingsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+  private static final Identifier RING_TEXTURE = Roundtrip.id("textures/misc/arm_ring.png");
+  private static final RenderType RING_RENDER_TYPE =
+      RenderTypes.entityTranslucentEmissive(RING_TEXTURE);
+
+  private static final int RING_SEGMENTS = 20;
+  private static final float RING_RADIUS = 0.24F;
+  private static final float RING_HALF_HEIGHT = 0.032F;
+  private static final float FIRST_RING_Y = 0.22F;
+  private static final float RING_Y_SPACING = 0.13F;
+  private static final float RING_TILT_DEGREES = 11.0F;
+  private static final float RING_SPIN_SPEED = 5.5F;
+
+  private static final int JADE_COLOR = 0x8BD99F;
+  private static final int TIDEGLASS_COLOR = 0x94E6E2;
+  private static final int AETHER_COLOR = 0xFFF0BD;
+  private static final int RING_ALPHA = 215;
+
+  public ArmRingsLayer(final RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
+    super(parent);
+  }
+
+  @Override
+  public void submit(
+      final PoseStack poseStack,
+      final SubmitNodeCollector collector,
+      final int lightCoords,
+      final AvatarRenderState state,
+      final float yRot,
+      final float xRot) {
+    if (state.isInvisible) {
+      return;
+    }
+    final int ringCount = ringCountFor(state.rightHandItemStack, state.leftHandItemStack);
+    if (ringCount <= 0) {
+      return;
+    }
+    final int rgb = ringColorFor(ringCount);
+    final PlayerModel model = getParentModel();
+    submitArmRings(poseStack, collector, model.rightArm, ringCount, rgb, state.ageInTicks, 1.0F);
+    submitArmRings(poseStack, collector, model.leftArm, ringCount, rgb, state.ageInTicks, -1.0F);
+  }
+
+  public static int ringCountFor(final ItemStack mainOrRight, final ItemStack offOrLeft) {
+    return Math.max(ringCountForItem(mainOrRight.getItem()), ringCountForItem(offOrLeft.getItem()));
+  }
+
+  public static int ringCountForItem(final Item item) {
+    if (item == ModItems.LIGHT_DISC) {
+      return 3;
+    }
+    if (item == ModItems.PRISMARINE_DISC) {
+      return 2;
+    }
+    if (item == ModItems.THORN_CHAKRAM) {
+      return 1;
+    }
+    return 0;
+  }
+
+  private static int ringColorFor(final int ringCount) {
+    if (ringCount >= 3) {
+      return AETHER_COLOR;
+    }
+    if (ringCount == 2) {
+      return TIDEGLASS_COLOR;
+    }
+    return JADE_COLOR;
+  }
+
+  private static void submitArmRings(
+      final PoseStack poseStack,
+      final SubmitNodeCollector collector,
+      final ModelPart arm,
+      final int ringCount,
+      final int rgb,
+      final float ageInTicks,
+      final float spinDir) {
+    final int r = (rgb >> 16) & 0xFF;
+    final int g = (rgb >> 8) & 0xFF;
+    final int b = rgb & 0xFF;
+
+    poseStack.pushPose();
+    arm.translateAndRotate(poseStack);
+    // Offset slightly inward to center around the forearm column.
+    final float armCenterX = spinDir > 0.0F ? -0.06F : 0.06F;
+    poseStack.translate(armCenterX, 0.0F, 0.0F);
+
+    for (int i = 0; i < ringCount; i++) {
+      poseStack.pushPose();
+      poseStack.translate(0.0F, FIRST_RING_Y + i * RING_Y_SPACING, 0.0F);
+      final float tiltSign = (i % 2 == 0) ? 1.0F : -1.0F;
+      poseStack.rotateDegrees(Axis.XP, RING_TILT_DEGREES * tiltSign);
+      poseStack.rotateDegrees(Axis.YP, ageInTicks * RING_SPIN_SPEED * spinDir + i * 55.0F);
+      final float radius = RING_RADIUS + i * 0.014F;
+
+      collector.submitCustomGeometry(
+          poseStack,
+          RING_RENDER_TYPE,
+          (pose, buffer) -> emitRingQuadStrip(pose, buffer, radius, r, g, b));
+      poseStack.popPose();
+    }
+    poseStack.popPose();
+  }
+
+  private static void emitRingQuadStrip(
+      final PoseStack.Pose pose,
+      final VertexConsumer buffer,
+      final float radius,
+      final int r,
+      final int g,
+      final int b) {
+    final Matrix4f matrix = pose.pose();
+    for (int i = 0; i < RING_SEGMENTS; i++) {
+      final double a0 = (Math.PI * 2.0 * i) / RING_SEGMENTS;
+      final double a1 = (Math.PI * 2.0 * (i + 1)) / RING_SEGMENTS;
+      final float x0 = (float) (Math.cos(a0) * radius);
+      final float z0 = (float) (Math.sin(a0) * radius);
+      final float x1 = (float) (Math.cos(a1) * radius);
+      final float z1 = (float) (Math.sin(a1) * radius);
+      final float u0 = (float) i / RING_SEGMENTS;
+      final float u1 = (float) (i + 1) / RING_SEGMENTS;
+
+      emitVertex(buffer, matrix, pose, x0, -RING_HALF_HEIGHT, z0, r, g, b, u0, 0.0F);
+      emitVertex(buffer, matrix, pose, x0, RING_HALF_HEIGHT, z0, r, g, b, u0, 1.0F);
+      emitVertex(buffer, matrix, pose, x1, RING_HALF_HEIGHT, z1, r, g, b, u1, 1.0F);
+      emitVertex(buffer, matrix, pose, x1, -RING_HALF_HEIGHT, z1, r, g, b, u1, 0.0F);
+    }
+  }
+
+  private static void emitVertex(
+      final VertexConsumer buffer,
+      final Matrix4f matrix,
+      final PoseStack.Pose pose,
+      final float x,
+      final float y,
+      final float z,
+      final int r,
+      final int g,
+      final int b,
+      final float u,
+      final float v) {
+    buffer
+        .addVertex(matrix, x, y, z)
+        .setColor(r, g, b, RING_ALPHA)
+        .setUv(u, v)
+        .setOverlay(OverlayTexture.NO_OVERLAY)
+        .setLight(LightCoordsUtil.FULL_BRIGHT)
+        .setNormal(pose, 0.0F, 1.0F, 0.0F);
+  }
+}

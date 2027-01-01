@@ -1,5 +1,6 @@
 package com.roundtrip.fabric.gametest;
 
+import com.roundtrip.client.ArmRingsLayer;
 import com.roundtrip.client.BoomerangEffects;
 import com.roundtrip.client.BoomerangVisualProfile;
 import com.roundtrip.registry.ModItems;
@@ -65,6 +66,12 @@ public final class RoundtripClientGameTest implements FabricClientGameTest {
     if (BoomerangVisualProfile.forItem(ModItems.WOODEN_BOOMERANG).hasAfterimage()
         || BoomerangVisualProfile.forItem(ModItems.WOODEN_BOOMERANG).fullBright()) {
       throw new AssertionError("Wooden Boomerang must stay grounded (no afterimage or glow)");
+    }
+    if (ArmRingsLayer.ringCountForItem(ModItems.THORN_CHAKRAM) != 1
+        || ArmRingsLayer.ringCountForItem(ModItems.PRISMARINE_DISC) != 2
+        || ArmRingsLayer.ringCountForItem(ModItems.LIGHT_DISC) != 3
+        || ArmRingsLayer.ringCountForItem(ModItems.WOODEN_BOOMERANG) != 0) {
+      throw new AssertionError("Arm ring counts must be 1/2/3 for Jade/Tideglass/Aether");
     }
   }
 }
