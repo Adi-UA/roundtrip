@@ -6,7 +6,7 @@ Security fixes are provided for the latest release targeting Minecraft 26.3 on F
 
 | Version | Supported |
 | :--- | :--- |
-| `0.1.x` (Minecraft 26.3) | Yes |
+| `0.8.x` (Minecraft 26.3) | Yes |
 
 ## Reporting a Vulnerability
 

@@ -5,7 +5,7 @@ context: |
   Terraria-inspired throwable boomerangs and spinning discs.
 
   Posture: Local development only; no production infrastructure or live data.
-  Publishing targets GitHub, Modrinth, and CurseForge later.
+  Publishing targets GitHub, Modrinth, and CurseForge.
 
   Conventions:
   - Keep shared gameplay code in common/ and thin loader glue in fabric/, neoforge/, and forge/.
