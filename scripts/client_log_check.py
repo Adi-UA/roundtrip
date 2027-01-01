@@ -39,7 +39,10 @@ def entries(lines: list[str]) -> list[str]:
 
 def is_problem(entry: str) -> bool:
     match = ENTRY_START.match(entry)
-    return bool(match) and match.group(1) in ("WARN", "ERROR") and MOD_ID in entry
+    if not match or match.group(1) not in ("WARN", "ERROR"):
+        return False
+    sanitized = entry.replace(str(Path.cwd()), "")
+    return MOD_ID in sanitized
 
 
 def pump(stream, into: queue.Queue) -> None:
