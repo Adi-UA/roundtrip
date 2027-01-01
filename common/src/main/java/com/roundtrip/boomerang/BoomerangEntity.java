@@ -17,9 +17,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -28,15 +29,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.InterpolationHandler;
-import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -72,6 +69,10 @@ public class BoomerangEntity extends Entity {
   private static final int MAX_RICOCHET_LEVEL = 16;
   private static final int MAX_BOUNCE_SUBSTEPS = 3;
   private static final int CATCH_GLIDE_TICKS = 2;
+
+  /** Two steps hide client/server thread jitter without the lag of vanilla's three. */
+  private static final int INTERPOLATION_STEPS = 2;
+
   private static final int MAX_BURST_VFX_TICKS = 28;
   private static final double EXPANDED_RENDER_DISTANCE_SQR = 128.0 * 128.0;
 
@@ -94,6 +95,8 @@ public class BoomerangEntity extends Entity {
   @Nullable private State flightState;
   @Nullable private BoomerangStats effectiveStats;
   private final Map<UUID, Integer> lastHitTickByMob = new HashMap<>();
+  @Nullable private Vec3 interpolationTarget;
+  private int interpolationStepsRemaining = 0;
 
   public BoomerangEntity(final EntityType<? extends BoomerangEntity> type, final Level level) {
     super(type, level);
@@ -112,7 +115,7 @@ public class BoomerangEntity extends Entity {
     final Vec3 look = thrower.getLookAngle();
     final BoomerangStats tuned = applyWorldAndEnchantmentModifiers(level, weaponStack, baseStats);
 
-    entity.snapTo(origin.x, origin.y, origin.z, 0.0F, 0.0F);
+    entity.moveTo(origin.x, origin.y, origin.z, 0.0F, 0.0F);
     entity.entityData.set(DATA_ITEM_STACK, weaponStack.copyWithCount(1));
     entity.ownerId = thrower.getUUID();
     entity.cachedOwner = thrower;
@@ -247,9 +250,20 @@ public class BoomerangEntity extends Entity {
   }
 
   @Override
-  protected InterpolationHandler createInterpolationHandler() {
-    // 2-step linear interpolation absorbs client/server thread jitter for silky 60/120+ FPS flight.
-    return LinearInterpolationHandler.create(this, 2);
+  public void lerpTo(
+      final double x,
+      final double y,
+      final double z,
+      final float yRot,
+      final float xRot,
+      final int steps) {
+    interpolationTarget = new Vec3(x, y, z);
+    interpolationStepsRemaining = INTERPOLATION_STEPS;
+  }
+
+  @Override
+  public void cancelLerp() {
+    interpolationStepsRemaining = 0;
   }
 
   @Override
@@ -264,12 +278,15 @@ public class BoomerangEntity extends Entity {
   public void tick() {
     super.tick();
     if (!(level() instanceof ServerLevel serverLevel)) {
+      if (interpolationStepsRemaining > 0) {
+        setPos(position().lerp(interpolationTarget, 1.0 / interpolationStepsRemaining));
+        interpolationStepsRemaining--;
+      }
       // Anchor the burst VFX at the exact detonation spot so it stays grounded while the disc
       // returns.
       if (isExpanded() && clientBurstOrigin == null) {
         clientBurstOrigin = position();
       }
-      // Entity.commonTick() drives LinearInterpolationHandler + xOld/yOld/zOld smoothly on client.
       clientTickEffect.accept(this);
       return;
     }
@@ -385,22 +402,24 @@ public class BoomerangEntity extends Entity {
   }
 
   @Override
-  protected void readAdditionalSaveData(final ValueInput input) {
-    input
-        .read("Item", ItemStack.CODEC)
+  protected void readAdditionalSaveData(final CompoundTag tag) {
+    ItemStack.parse(registryAccess(), tag.getCompound("Item"))
         .ifPresent(stack -> this.entityData.set(DATA_ITEM_STACK, stack.copyWithCount(1)));
-    this.ownerId = input.read("Owner", UUIDUtil.CODEC).orElse(null);
-    this.preferredSlot = input.getIntOr("PreferredSlot", CatchRules.NO_PREFERRED_SLOT);
-    this.returnItem = input.getBooleanOr("ReturnItem", true);
+    this.ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+    this.preferredSlot =
+        tag.contains("PreferredSlot", Tag.TAG_ANY_NUMERIC)
+            ? tag.getInt("PreferredSlot")
+            : CatchRules.NO_PREFERRED_SLOT;
+    this.returnItem = !tag.contains("ReturnItem") || tag.getBoolean("ReturnItem");
 
-    final boolean savedReturning = input.getBooleanOr("Returning", true);
+    final boolean savedReturning = !tag.contains("Returning") || tag.getBoolean("Returning");
     final Vec3 safeMotion = clampMotion(getDeltaMovement());
     setDeltaMovement(safeMotion);
     final boolean forceReturn = savedReturning || safeMotion.lengthSqr() < MIN_OUTBOUND_SPEED_SQR;
-    final double rawDistance = input.getDoubleOr("Distance", 0.0);
+    final double rawDistance = tag.getDouble("Distance");
     final double distance = Double.isFinite(rawDistance) ? Math.max(0.0, rawDistance) : 0.0;
-    final int bounces = Math.max(0, input.getIntOr("Bounces", 0));
-    final int mobHits = Math.max(0, input.getIntOr("MobHits", 0));
+    final int bounces = Math.max(0, tag.getInt("Bounces"));
+    final int mobHits = Math.max(0, tag.getInt("MobHits"));
     this.flightState =
         new State(
             toPure(position()),
@@ -413,18 +432,18 @@ public class BoomerangEntity extends Entity {
   }
 
   @Override
-  protected void addAdditionalSaveData(final ValueOutput output) {
-    output.store("Item", ItemStack.CODEC, renderedItem());
+  protected void addAdditionalSaveData(final CompoundTag tag) {
+    tag.put("Item", renderedItem().save(registryAccess()));
     if (ownerId != null) {
-      output.store("Owner", UUIDUtil.CODEC, ownerId);
+      tag.putUUID("Owner", ownerId);
     }
-    output.putInt("PreferredSlot", preferredSlot);
-    output.putBoolean("ReturnItem", returnItem);
+    tag.putInt("PreferredSlot", preferredSlot);
+    tag.putBoolean("ReturnItem", returnItem);
     if (flightState != null) {
-      output.putBoolean("Returning", flightState.phase() == Phase.RETURNING);
-      output.putDouble("Distance", flightState.distanceTraveled());
-      output.putInt("Bounces", flightState.bounceCount());
-      output.putInt("MobHits", flightState.mobHitCount());
+      tag.putBoolean("Returning", flightState.phase() == Phase.RETURNING);
+      tag.putDouble("Distance", flightState.distanceTraveled());
+      tag.putInt("Bounces", flightState.bounceCount());
+      tag.putInt("MobHits", flightState.mobHitCount());
     }
   }
 
@@ -667,8 +686,8 @@ public class BoomerangEntity extends Entity {
 
   private static BoomerangStats applyWorldAndEnchantmentModifiers(
       final ServerLevel level, final ItemStack stack, final BoomerangStats base) {
-    final int rangePercent = level.getGameRules().get(ModGameRules.RANGE_MULTIPLIER_PERCENT);
-    final int bounceCap = level.getGameRules().get(ModGameRules.MAX_BOUNCE_CAP);
+    final int rangePercent = ModGameRules.RANGE_MULTIPLIER_PERCENT.get(level);
+    final int bounceCap = ModGameRules.MAX_BOUNCE_CAP.get(level);
     final int windthrow =
         Math.clamp(
             ImpactRules.enchantmentLevel(level, stack, ModTags.WINDTHROW), 0, MAX_WINDTHROW_LEVEL);

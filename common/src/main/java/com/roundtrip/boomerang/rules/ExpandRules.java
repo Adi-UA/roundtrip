@@ -211,7 +211,7 @@ public final class ExpandRules {
             BLINK_ARRIVAL_RADIUS * 2.0,
             BLINK_ARRIVAL_RADIUS * 2.0,
             BLINK_ARRIVAL_RADIUS * 2.0);
-    final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
+    final int damagePercent = ModGameRules.DAMAGE_MULTIPLIER_PERCENT.get(level);
     final float slashDamage = stats.damage() * BLINK_DAMAGE_MULTIPLIER * (damagePercent / 100.0F);
     final DamageSource source = ownerDamageSource(level, owner);
 
@@ -226,7 +226,7 @@ public final class ExpandRules {
         final double dz = target.getZ() - toPos.z;
         final double horiz = Math.hypot(dx, dz);
         if (horiz > 1e-4) {
-          target.knockback(0.50F, -dx / horiz, -dz / horiz, source, slashDamage);
+          target.knockback(0.50F, -dx / horiz, -dz / horiz);
         }
         target.addEffect(new MobEffectInstance(MobEffects.POISON, BLINK_POISON_TICKS, 1));
       }
@@ -338,7 +338,7 @@ public final class ExpandRules {
     final Vec3 center = disc.position();
     final AABB area =
         AABB.ofSize(center, VORTEX_RADIUS * 2.0, VORTEX_RADIUS * 2.0, VORTEX_RADIUS * 2.0);
-    final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
+    final int damagePercent = ModGameRules.DAMAGE_MULTIPLIER_PERCENT.get(level);
     final float popDamage = stats.damage() * VORTEX_DAMAGE_MULTIPLIER * (damagePercent / 100.0F);
     final DamageSource source = ownerDamageSource(level, owner);
 
@@ -354,9 +354,10 @@ public final class ExpandRules {
         if (dist > 0.25) {
           final Vec3 pull = toCenter.scale(VORTEX_PULL_SPEED / dist);
           target.setDeltaMovement(pull.x, Math.max(0.24, pull.y + 0.18), pull.z);
-          target.syncVelocity = true;
+          target.hurtMarked = true;
         }
-        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, VORTEX_SLOWNESS_TICKS, 1));
+        target.addEffect(
+            new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, VORTEX_SLOWNESS_TICKS, 1));
         target.clearFire();
         lastHitTickByMob.put(target.getUUID(), disc.tickCount);
       }
@@ -416,7 +417,7 @@ public final class ExpandRules {
       final Map<UUID, Integer> lastHitTickByMob) {
     final Vec3 center = disc.position();
     final AABB area = AABB.ofSize(center, AOE_RADIUS * 2.0, AOE_RADIUS * 2.0, AOE_RADIUS * 2.0);
-    final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
+    final int damagePercent = ModGameRules.DAMAGE_MULTIPLIER_PERCENT.get(level);
     final float burstDamage = stats.damage() * AOE_DAMAGE_MULTIPLIER * (damagePercent / 100.0F);
     final DamageSource source = ownerDamageSource(level, owner);
 
@@ -431,7 +432,7 @@ public final class ExpandRules {
         final double dz = target.getZ() - center.z;
         final double horiz = Math.hypot(dx, dz);
         if (horiz > 1e-4) {
-          target.knockback(AOE_KNOCKBACK, -dx / horiz, -dz / horiz, source, burstDamage);
+          target.knockback(AOE_KNOCKBACK, -dx / horiz, -dz / horiz);
         }
         lastHitTickByMob.put(target.getUUID(), disc.tickCount);
       }

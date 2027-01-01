@@ -49,7 +49,7 @@ public class BoomerangItem extends Item {
       final int sourceSlot =
           hand == InteractionHand.OFF_HAND
               ? CatchRules.OFFHAND_SLOT
-              : player.getInventory().getSelectedSlot();
+              : player.getInventory().selected;
       final boolean shouldReturnItem = !player.hasInfiniteMaterials();
 
       final ItemStack thrownCopy = held.copyWithCount(1);
