@@ -16,6 +16,8 @@ Throw a boomerang down a cave, knock back a creeper, and catch it right back in 
 
 *All clips below are captured in real Minecraft 26.3 gameplay with **Sodium**, **Iris** (*Complementary Reimagined*), **3D Skin Layers**, **Not Enough Animations**, and **Hold My Items**.*
 
+![Roundtrip Full Gameplay Trailer](media/gifs/roundtrip_trailer.gif)
+
 | Solar Burst (*Aether Disc*) | Tidal Vortex (*Tideglass Disc*) |
 |---|---|
 | ![Aether Disc Solar Burst](media/gifs/solar_burst.gif) | ![Tideglass Disc Tidal Vortex](media/gifs/tidal_vortex.gif) |
