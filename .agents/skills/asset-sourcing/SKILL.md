@@ -22,7 +22,7 @@ Roundtrip uses **zero AI-generated art or audio**. Every visual and sound asset 
 ## Workflow when adding an asset
 
 1. Save the unmodified original download (or license + original sprite sheet) in `art_source/<pack-name>/`.
-2. Make only light local edits needed for Minecraft (resizing to 16×16, transparent background cleanup, minor palette/orientation tweaks) without changing the spirit of the artist's work.
+2. Make only light local edits needed for Minecraft (resizing or subtle palette tweaks) without changing the spirit of the artist's work. **Always preserve true RGBA alpha transparency** (never run alpha-stripping filters like `ffmpeg -vf hue=...`), and visually inspect every generated PNG before committing.
 3. **In-game visual polish is encouraged.** Pair open-licensed base sprites with code-driven Minecraft effects — particle trails, emissive/glowing render layers, spin motion, impact sparks, and return glints — so weapons feel crisp and eye-catching in motion.
 4. Add a row to `CREDITS.md` with: mod asset path, original work title, artist name, exact license, source URL, and a short note on any local edits.
-5. Keep asset imports in their own `assets:` commit so review is easy.
+5. Verify with `./gradlew :common:test` (including PNG alpha checks in `AssetConsistencyTest`) and `python3 scripts/client_log_check.py` before committing. Keep asset imports in their own `assets:` commit so review is easy.

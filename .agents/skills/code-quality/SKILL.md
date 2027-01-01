@@ -21,4 +21,5 @@ Write code that a human Minecraft modder can read in one pass without fighting l
 - **No silent catches or dead code.** Never swallow exceptions, leave unused parameters, or keep commented-out attempts.
 - **Minimize mixins.** Use vanilla APIs and each loader's hooks first. Any mixin needs a one-line comment explaining why no loader hook covers it.
 - **Plain names and short comments.** Name things for what they mean in the game (`maxRangeBlocks`, `isReturning`, `bounceCount`). Comment *why* something non-obvious exists, never *what* the next line literally does.
-- **Verify with real tests.** Every behavior change gets unit tests for its pure logic and GameTests for in-world behavior (throwing, hitting, bouncing, returning, edge cases).
+- **Sync server motion changes to clients.** On Minecraft 26.3 entities, whenever server code changes velocity sharply (wall bounces, return turnarounds, homing curves), set `this.syncVelocity = true` and `this.syncPosition = true` so clients never drift out of sync.
+- **Verify with real tests and client checks.** Every behavior change gets unit tests for its pure logic and GameTests for in-world behavior. Whenever a playtest uncovers a bug, add a regression test that would have caught it, and run `python3 scripts/client_log_check.py` after any client or asset change.
