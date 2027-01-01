@@ -1,38 +1,41 @@
 # Roundtrip Overview
 
-Roundtrip adds throwable boomerangs and spinning discs to Minecraft, inspired by Terraria's returning melee weapons. You throw them like a projectile, they hit mobs (or bounce off walls), and they fly right back into your hand.
+Minecraft has two great ways to fight: swords up close, and bows or crossbows from far away. Between those two sits a gap. Tridents try to fill it, but Loyalty tridents arrive late, eat enchantment slots, and feel heavy. Terraria solved that middle range years ago with boomerangs and spinning light discs — snappy, reusable throwing weapons that reward timing, positioning, and corridor bounces.
 
-## How it works
+**Roundtrip** brings that middle-range combat loop to Minecraft in a way that feels native to vanilla: no new ores, no world-generation clutter, human-made open-licensed art paired with crisp in-game particle and glow effects, and full multi-loader support across Fabric, NeoForge, and Forge.
 
-1. You craft or find a boomerang or spinning disc.
-2. Right-click to throw it along your aim line.
-3. The weapon spins forward until it hits its max range, strikes a mob, or bounces off a block.
-4. It curves back toward you and returns to your inventory when it reaches you.
-5. Stackable discs let you throw several in a row, up to the stack size you are holding.
+## The player experience, from first throw to late game
 
-## The main parts
+1. **Early game — a reliable backup weapon.** On your first night, you craft a **Wooden Boomerang** from planks and sticks. You throw it down a dark tunnel, knock back a creeper before it hisses, and catch it right back in the same hotbar slot.
+2. **Mid game — elemental tools and corridor tricks.** As you explore caves, snowy biomes, jungles, and the Nether, you upgrade into specialized boomerangs: **Enchanted Boomerang** (faster, glowing starlight trail), **Ice Boomerang** (brief frost and slowness), **Flamarang** (sets targets alight and survives lava), and **Thorn Chakram** (ricochets off cave walls and applies short poison).
+3. **Mid-to-late game — juggling multiple discs.** Mid-game introduces your first **3-stack spinning disc**, letting you keep three discs in the air at once. Late-game culminates in the **Light Disc**, which stacks to **5**, glows brightly in dark caves, bounces off walls, and lets you maintain a rhythmic barrage.
+4. **Learning in-world.** A lore-friendly **Roundtrip Guide** explains each tier, why durable boomerangs accept enchantments while resonant stackable discs do not wear down, and how to land trick wall bounces.
 
-| Part | Job | Folder |
+## How the mod is organized
+
+Roundtrip is split into a handful of clear areas so any player or contributor can find where a rule lives in seconds:
+
+| Area | What it owns | Human doc |
 | :--- | :--- | :--- |
-| Mod registrations | All items, entities, and enchantment tags in one place | `common/.../registry/` *(planned)* |
-| Boomerang core & rules | Stat cards, held items, thrown entity, plus Flight, Impact, and Catch rules | `common/.../boomerang/` *(planned)* |
-| Guidebook | Lore-friendly in-game Roundtrip Guide | `common/.../guide/` *(planned)* |
-| Client visuals | Spinning render, emissive glow layers, particle trails, and bounce sparks | `common/.../client/` *(planned)* |
-| Loader glue | Thin Fabric, NeoForge, and Forge startup and registration hooks | `fabric/`, `neoforge/`, `forge/` *(planned)* |
-| Specs and plans | Exact behavior promises and active feature proposals | `openspec/` |
-| Human docs | Plain-English design guides and key decision records | `docs/` |
+| **Overview** | Why Roundtrip exists, progression arc, and modpack posture | `docs/overview/design.md` |
+| **Boomerangs & Flight** | Throwing, zero-gravity flight, wall ricochets, mob hits, catching, and stackable discs | [docs/boomerang/design.md](../boomerang/design.md) |
+| **Guidebook** *(planned)* | In-world lore guide and progression hints | `docs/guide/design.md` |
+| **Visuals & Audio** *(planned)* | Spinning 3D render, emissive glow layers, particle trails, and CC0 sound cues | `docs/visuals/design.md` |
+
+In code, 95% of the mod lives once in `common/` (organized into `registry/`, `boomerang/`, `boomerang/rules/`, `guide/`, and `client/`), while `fabric/`, `neoforge/`, and `forge/` each stay thin loader bridges.
 
 ## Rules to know
 
-- **Vanilla-first feel.** Weapons should fit alongside bows, tridents, and swords without adding new ores or world generation unless a later tier truly earns it.
-- **No AI art.** Every sprite and sound uses a human-made open-licensed asset credited in `CREDITS.md`.
-- **Multi-loader from day one.** Gameplay logic lives once in `common/` so Fabric, NeoForge, and Forge behave the same way.
+- **Vanilla-first and modpack-ready.** No new ores, biomes, or world-gen changes. Damage sources, recipes, loot, and enchantments use standard Minecraft tags and data files.
+- **Server-admin friendly.** Predictable balance knobs (damage multiplier, range multiplier, bounce cap) live as world **gamerules** so server owners and modpack makers can tune Roundtrip without editing code.
+- **Near-zero mixin footprint.** Use vanilla APIs and loader hooks first so Roundtrip sits quietly beside big combat, optimization, and shader mods.
+- **No AI art.** Every sprite and sound comes from a verified human-made open-licensed pack (CC0 / CC-BY), credited in [CREDITS.md](../../CREDITS.md), and elevated in-game with particles and emissive glow.
 
 ## When things go wrong
 
-- If you move far away or die while a boomerang is in flight, it should never vanish silently — exact recovery rules (drop as item vs. teleport back) will be settled in the v1 flight spec.
+- **Never lose your weapon.** Whether a boomerang flies behind a wall, you teleport across the map, you log out mid-throw, or you die in combat, Roundtrip guarantees the weapon either returns safely to your inventory or drops cleanly with your gear. Exact recovery rules live in [docs/boomerang/design.md](../boomerang/design.md).
 
 ## Details for agents
 
-- Active v1 planning: [openspec/plans/roundtrip-v1.md](../../openspec/plans/roundtrip-v1.md)
-- Specs will live under `openspec/specs/` once the first feature is specified.
+- Main v1 plan: [openspec/plans/roundtrip-v1.md](../../openspec/plans/roundtrip-v1.md)
+- Active change: [openspec/changes/boomerang-flight-core/proposal.md](../../openspec/changes/boomerang-flight-core/proposal.md)

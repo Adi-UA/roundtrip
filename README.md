@@ -8,8 +8,9 @@ Throw a boomerang across a cave, knock back a creeper, and catch it right back i
 
 ## Project docs
 
-- [Overview & Design](docs/overview/design.md) — plain-English look at what the mod does and how it is organized.
-- [OpenSpec Plan](openspec/plans/roundtrip-v1.md) — open design decisions before we write the first feature.
+- [Overview & Design](docs/overview/design.md) — plain-English look at what the mod does, why it exists, and how it is organized.
+- [Boomerangs & Flight Design](docs/boomerang/design.md) — how throwing, wall bounces, catching, and stackable discs work from first throw to edge cases.
+- [OpenSpec Plan](openspec/plans/roundtrip-v1.md) — settled v1 design decisions and roadmap.
 - [Asset Credits](CREDITS.md) — every third-party texture and sound, with artist credit and license.
 - [TODO](TODO.md) — current open items and blockers.
 
