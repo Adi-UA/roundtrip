@@ -14,10 +14,11 @@ Roundtrip adds throwable boomerangs and spinning discs to Minecraft, inspired by
 
 | Part | Job | Folder |
 | :--- | :--- | :--- |
-| Shared gameplay | Items, thrown entities, flight physics, recipes, and tags | `common/` *(planned)* |
-| Fabric glue | Fabric entrypoint, registration, and rendering hooks | `fabric/` *(planned)* |
-| NeoForge glue | NeoForge entrypoint, registration, and rendering hooks | `neoforge/` *(planned)* |
-| Forge glue | Forge entrypoint, registration, and rendering hooks | `forge/` *(planned)* |
+| Mod registrations | All items, entities, and enchantment tags in one place | `common/.../registry/` *(planned)* |
+| Boomerang core & rules | Stat cards, held items, thrown entity, plus Flight, Impact, and Catch rules | `common/.../boomerang/` *(planned)* |
+| Guidebook | Lore-friendly in-game Roundtrip Guide | `common/.../guide/` *(planned)* |
+| Client visuals | Spinning render, emissive glow layers, particle trails, and bounce sparks | `common/.../client/` *(planned)* |
+| Loader glue | Thin Fabric, NeoForge, and Forge startup and registration hooks | `fabric/`, `neoforge/`, `forge/` *(planned)* |
 | Specs and plans | Exact behavior promises and active feature proposals | `openspec/` |
 | Human docs | Plain-English design guides and key decision records | `docs/` |
 
