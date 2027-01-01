@@ -37,7 +37,7 @@ public final class BoomerangEffects {
 
   public static void spawnFlightTrail(final BoomerangEntity entity) {
     final Vec3 pos = entity.position();
-    final Vec3 cameraPos = Minecraft.getInstance().gameRenderer.mainCamera().position();
+    final Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
     if (!shouldSpawnTrail(entity.tickCount, pos.distanceToSqr(cameraPos))) {
       return;
     }

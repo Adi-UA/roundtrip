@@ -3,11 +3,10 @@ package com.roundtrip.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.roundtrip.boomerang.BoomerangEntity;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.item.ItemModelResolver;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -93,11 +92,11 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
   }
 
   @Override
-  public void submit(
+  public void render(
       final BoomerangRenderState state,
       final PoseStack poseStack,
-      final SubmitNodeCollector collector,
-      final CameraRenderState camera) {
+      final MultiBufferSource buffers,
+      final int packedLight) {
     final BoomerangVisualProfile profile = state.profile;
     // Continuous spin phase with a crisp launch wrist-snap that eases into cruising spin.
     final float launchKick =
@@ -114,16 +113,18 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
     if (!state.caughtVisualOnly) {
       final float scale =
           BurstVfxRenderer.computeDynamicBladeScale(profile, state.expanded, state.burstAge);
-      submitBlade(poseStack, collector, state, 0.0, BLADE_Y_OFFSET, 0.0, baseSpin, scale);
+      renderBlade(
+          poseStack, buffers, packedLight, state, 0.0, BLADE_Y_OFFSET, 0.0, baseSpin, scale);
 
       if (profile.hasAfterimage()
           && state.hasTrailDirection
           && state.ageInTicks >= AFTERIMAGE_MIN_AGE_TICKS) {
         for (int i = 0; i < AFTERIMAGE_OFFSETS.length; i++) {
           final double back = AFTERIMAGE_OFFSETS[i];
-          submitBlade(
+          renderBlade(
               poseStack,
-              collector,
+              buffers,
+              packedLight,
               state,
               -state.dirX * back,
               BLADE_Y_OFFSET - state.dirY * back,
@@ -137,16 +138,22 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
     if (state.expanded) {
       poseStack.pushPose();
       poseStack.translate(state.burstOffsetX, state.burstOffsetY, state.burstOffsetZ);
-      BurstVfxRenderer.submitBurst(
-          poseStack, collector, camera, profile.hasAfterimage(), state.burstAge, BLADE_Y_OFFSET);
+      BurstVfxRenderer.renderBurst(
+          poseStack,
+          buffers,
+          entityRenderDispatcher.cameraOrientation(),
+          profile.hasAfterimage(),
+          state.burstAge,
+          BLADE_Y_OFFSET);
       poseStack.popPose();
     }
-    super.submit(state, poseStack, collector, camera);
+    super.render(state, poseStack, buffers, packedLight);
   }
 
-  private static void submitBlade(
+  private static void renderBlade(
       final PoseStack poseStack,
-      final SubmitNodeCollector collector,
+      final MultiBufferSource buffers,
+      final int packedLight,
       final BoomerangRenderState state,
       final double offsetX,
       final double offsetY,
@@ -158,17 +165,16 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
     // Slight aerodynamic pitch bank into climb/dive gives throws physical weight in flight.
     final float pitchBank =
         state.hasTrailDirection ? (float) Math.clamp(state.dirY * 18.0, -16.0, 16.0) : 0.0F;
-    poseStack.rotateDegrees(Axis.XP, FLIGHT_TILT_DEGREES - pitchBank);
-    poseStack.rotateDegrees(Axis.ZP, spinDegrees);
+    poseStack.mulPose(Axis.XP.rotationDegrees(FLIGHT_TILT_DEGREES - pitchBank));
+    poseStack.mulPose(Axis.ZP.rotationDegrees(spinDegrees));
     poseStack.scale(scale, scale, scale);
-    state.item.submit(
-        poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+    state.item.render(poseStack, buffers, packedLight, OverlayTexture.NO_OVERLAY);
     poseStack.popPose();
   }
 
   @Override
-  protected AABB getBoundingBoxForCulling(final BoomerangEntity entity, final float partialTicks) {
-    final AABB base = super.getBoundingBoxForCulling(entity, partialTicks).inflate(1.5);
+  protected AABB getBoundingBoxForCulling(final BoomerangEntity entity) {
+    final AABB base = super.getBoundingBoxForCulling(entity).inflate(1.5);
     if (!entity.isExpanded()) {
       return base;
     }
@@ -176,7 +182,7 @@ public final class BoomerangRenderer extends EntityRenderer<BoomerangEntity, Boo
     final AABB burstBox =
         origin != null
             ? AABB.ofSize(origin, 56.0, 48.0, 56.0)
-            : super.getBoundingBoxForCulling(entity, partialTicks).inflate(28.0);
+            : super.getBoundingBoxForCulling(entity).inflate(28.0);
     return base.minmax(burstBox);
   }
 

@@ -4,14 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.roundtrip.Roundtrip;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 /**
  * Renders distinct, volumetric 3D world-space burst visuals anchored at the detonation point:
@@ -28,12 +27,14 @@ import org.joml.Matrix4f;
  * </ul>
  */
 public final class BurstVfxRenderer {
-  private static final Identifier NEBULA_TEXTURE = Roundtrip.id("textures/misc/vfx_nebula.png");
-  private static final Identifier RING_ARC_TEXTURE = Roundtrip.id("textures/misc/vfx_ring_arc.png");
+  private static final ResourceLocation NEBULA_TEXTURE =
+      Roundtrip.id("textures/misc/vfx_nebula.png");
+  private static final ResourceLocation RING_ARC_TEXTURE =
+      Roundtrip.id("textures/misc/vfx_ring_arc.png");
   private static final RenderType NEBULA_RENDER_TYPE =
-      RenderTypes.entityTranslucentEmissive(NEBULA_TEXTURE);
+      RenderType.entityTranslucentEmissive(NEBULA_TEXTURE);
   private static final RenderType RING_RENDER_TYPE =
-      RenderTypes.entityTranslucentEmissive(RING_ARC_TEXTURE);
+      RenderType.entityTranslucentEmissive(RING_ARC_TEXTURE);
 
   public static final float MAX_VFX_DURATION_TICKS = 27.0F;
   private static final float CLIMAX_TICK = 3.0F;
@@ -105,10 +106,10 @@ public final class BurstVfxRenderer {
     return profile.renderScale() * (peakMult - (peakMult - 1.0F) * eased);
   }
 
-  public static void submitBurst(
+  public static void renderBurst(
       final PoseStack poseStack,
-      final SubmitNodeCollector collector,
-      final CameraRenderState camera,
+      final MultiBufferSource buffers,
+      final Quaternionf cameraOrientation,
       final boolean isAetherSolar,
       final float burstAge,
       final double bladeYOffset) {
@@ -116,16 +117,16 @@ public final class BurstVfxRenderer {
       return;
     }
     if (isAetherSolar) {
-      submitAetherSolarBurst(poseStack, collector, camera, burstAge, bladeYOffset);
+      renderAetherSolarBurst(poseStack, buffers, cameraOrientation, burstAge, bladeYOffset);
     } else {
-      submitTideglassMaelstrom(poseStack, collector, camera, burstAge, bladeYOffset);
+      renderTideglassMaelstrom(poseStack, buffers, cameraOrientation, burstAge, bladeYOffset);
     }
   }
 
-  private static void submitAetherSolarBurst(
+  private static void renderAetherSolarBurst(
       final PoseStack poseStack,
-      final SubmitNodeCollector collector,
-      final CameraRenderState camera,
+      final MultiBufferSource buffers,
+      final Quaternionf cameraOrientation,
       final float burstAge,
       final double bladeYOffset) {
     // Beat 1 (0..3 ticks): Tight inward compression annulus building to climax.
@@ -133,9 +134,9 @@ public final class BurstVfxRenderer {
       final float t = burstAge / CLIMAX_TICK;
       final float radius = 2.6F * (1.0F - t * t) + 0.35F;
       final int alpha = Math.clamp((int) (t * 235.0F), 0, 255);
-      submitCalligraphicAnnulus(
+      renderCalligraphicAnnulus(
           poseStack,
-          collector,
+          buffers,
           0.0,
           bladeYOffset + 0.1,
           0.0,
@@ -165,10 +166,10 @@ public final class BurstVfxRenderer {
       final float flashInv = 1.0F - age / CLIMAX_FLASH_TICKS;
       final float flashSize = 3.8F + (1.0F - flashInv) * 5.0F;
       final int flashAlpha = Math.clamp((int) (flashInv * flashInv * 235.0F), 0, 255);
-      submitBillboardPuff(
+      renderBillboardPuff(
           poseStack,
-          collector,
-          camera,
+          buffers,
+          cameraOrientation,
           0.0,
           bladeYOffset + 0.35,
           0.0,
@@ -197,9 +198,9 @@ public final class BurstVfxRenderer {
     // Primary Leader Shapes: 3 horizontal annulus + vertical-lip calligraphic rings (reads from all
     // angles, variable brushstroke width, 6x tiled scrolling UVs).
     final int ringAlpha = Math.clamp((int) (envelope * 245.0F), 0, 255);
-    submitCalligraphicAnnulus(
+    renderCalligraphicAnnulus(
         poseStack,
-        collector,
+        buffers,
         0.0,
         bladeYOffset + 0.15,
         0.0,
@@ -212,9 +213,9 @@ public final class BurstVfxRenderer {
         3,
         primaryColor,
         ringAlpha);
-    submitCalligraphicAnnulus(
+    renderCalligraphicAnnulus(
         poseStack,
-        collector,
+        buffers,
         0.40 * fastPop,
         bladeYOffset + 0.60,
         -0.30 * fastPop,
@@ -227,9 +228,9 @@ public final class BurstVfxRenderer {
         4,
         secondaryColor,
         (int) (ringAlpha * 0.82F));
-    submitCalligraphicAnnulus(
+    renderCalligraphicAnnulus(
         poseStack,
-        collector,
+        buffers,
         -0.35 * fastPop,
         bladeYOffset + 1.15,
         0.35 * fastPop,
@@ -255,10 +256,10 @@ public final class BurstVfxRenderer {
       final int rgb =
           tier == 0 ? goldMist : (tier == 1 ? coralMist : (tier == 2 ? indigoMist : COSMIC_VIOLET));
       final int alpha = Math.clamp((int) (envelope * (tier == 0 ? 115.0F : 92.0F)), 0, 255);
-      submitBillboardPuff(
+      renderBillboardPuff(
           poseStack,
-          collector,
-          camera,
+          buffers,
+          cameraOrientation,
           puff[0] * spread,
           bladeYOffset + puff[1] * (0.75 + 0.25 * spread) + age * 0.05,
           puff[2] * spread,
@@ -273,10 +274,10 @@ public final class BurstVfxRenderer {
    * continuous helical ribbons forming one true ocean-maelstrom funnel (dark sapphire inner core
    * behind bright sea-foam outer edges, base spinning faster than top, scrolling downward UVs).
    */
-  private static void submitTideglassMaelstrom(
+  private static void renderTideglassMaelstrom(
       final PoseStack poseStack,
-      final SubmitNodeCollector collector,
-      final CameraRenderState camera,
+      final MultiBufferSource buffers,
+      final Quaternionf cameraOrientation,
       final float burstAge,
       final double bladeYOffset) {
     // Beat 1 (0..3 ticks): Water-intake anticipation ring pulling toward the eye.
@@ -284,9 +285,9 @@ public final class BurstVfxRenderer {
       final float t = burstAge / CLIMAX_TICK;
       final float radius = 3.2F * (1.0F - t * t) + 0.5F;
       final int alpha = Math.clamp((int) (t * 215.0F), 0, 255);
-      submitCalligraphicAnnulus(
+      renderCalligraphicAnnulus(
           poseStack,
-          collector,
+          buffers,
           0.0,
           bladeYOffset + 0.15,
           0.0,
@@ -313,10 +314,10 @@ public final class BurstVfxRenderer {
     // Beat 2: Camera-facing sea-foam flash at tick 3 (synchronized with AoE pull & riptide sound).
     if (age < CLIMAX_FLASH_TICKS) {
       final float inv = 1.0F - age / CLIMAX_FLASH_TICKS;
-      submitBillboardPuff(
+      renderBillboardPuff(
           poseStack,
-          collector,
-          camera,
+          buffers,
+          cameraOrientation,
           0.0,
           bladeYOffset + 0.6,
           0.0,
@@ -333,9 +334,9 @@ public final class BurstVfxRenderer {
 
     // Inner dark sapphire helical core ribbons (2 strands) for rich volumetric contrast.
     for (int i = 0; i < 2; i++) {
-      submitHelicalFunnelRibbon(
+      renderHelicalFunnelRibbon(
           poseStack,
-          collector,
+          buffers,
           bladeYOffset,
           i * (float) Math.PI,
           0.72F,
@@ -349,9 +350,9 @@ public final class BurstVfxRenderer {
     // Outer bright sea-foam / aquamarine helical ribbons (4 strands) spiraling down the funnel.
     for (int i = 0; i < 4; i++) {
       final float startAngle = (float) (i * Math.PI * 0.5) + 0.4F;
-      submitHelicalFunnelRibbon(
+      renderHelicalFunnelRibbon(
           poseStack,
-          collector,
+          buffers,
           bladeYOffset,
           startAngle,
           1.0F,
@@ -367,9 +368,9 @@ public final class BurstVfxRenderer {
    * Renders one continuous helical cyclone ribbon from base (tight, fast spin) to top (wide,
    * graceful sweep), with tapered ends and downward-scrolling UVs.
    */
-  private static void submitHelicalFunnelRibbon(
+  private static void renderHelicalFunnelRibbon(
       final PoseStack poseStack,
-      final SubmitNodeCollector collector,
+      final MultiBufferSource buffers,
       final double bladeYOffset,
       final float startAngle,
       final float radiusScale,
@@ -383,59 +384,55 @@ public final class BurstVfxRenderer {
     }
     poseStack.pushPose();
     poseStack.translate(0.0, bladeYOffset - 0.25, 0.0);
-    collector.submitCustomGeometry(
-        poseStack,
-        RING_RENDER_TYPE,
-        (pose, buffer) -> {
-          final Matrix4f matrix = pose.pose();
-          final float uvScroll = age * 0.35F;
-          for (int i = 0; i < HELIX_SEGMENTS; i++) {
-            final float t0 = (float) i / HELIX_SEGMENTS;
-            final float t1 = (float) (i + 1) / HELIX_SEGMENTS;
+    final VertexConsumer buffer = buffers.getBuffer(RING_RENDER_TYPE);
+    final Matrix4f matrix = poseStack.last().pose();
+    final float uvScroll = age * 0.35F;
+    for (int i = 0; i < HELIX_SEGMENTS; i++) {
+      final float t0 = (float) i / HELIX_SEGMENTS;
+      final float t1 = (float) (i + 1) / HELIX_SEGMENTS;
 
-            // Funnel profile: 1.0 block radius at base -> 7.0 blocks at top with curved flare.
-            final float r0 = (1.0F + 6.0F * t0 * t0) * radiusScale;
-            final float r1 = (1.0F + 6.0F * t1 * t1) * radiusScale;
-            final float y0 = t0 * funnelHeight;
-            final float y1 = t1 * funnelHeight;
+      // Funnel profile: 1.0 block radius at base -> 7.0 blocks at top with curved flare.
+      final float r0 = (1.0F + 6.0F * t0 * t0) * radiusScale;
+      final float r1 = (1.0F + 6.0F * t1 * t1) * radiusScale;
+      final float y0 = t0 * funnelHeight;
+      final float y1 = t1 * funnelHeight;
 
-            // Base spins faster than the top for authentic cyclone shear.
-            final double a0 = startAngle + t0 * Math.PI * 3.2 - age * (0.48 - 0.22 * t0);
-            final double a1 = startAngle + t1 * Math.PI * 3.2 - age * (0.48 - 0.22 * t1);
+      // Base spins faster than the top for authentic cyclone shear.
+      final double a0 = startAngle + t0 * Math.PI * 3.2 - age * (0.48 - 0.22 * t0);
+      final double a1 = startAngle + t1 * Math.PI * 3.2 - age * (0.48 - 0.22 * t1);
 
-            final float taper0 = (float) Math.sin(t0 * Math.PI);
-            final float taper1 = (float) Math.sin(t1 * Math.PI);
-            final float halfW0 = maxRibbonWidth * (0.25F + 0.75F * taper0);
-            final float halfW1 = maxRibbonWidth * (0.25F + 0.75F * taper1);
+      final float taper0 = (float) Math.sin(t0 * Math.PI);
+      final float taper1 = (float) Math.sin(t1 * Math.PI);
+      final float halfW0 = maxRibbonWidth * (0.25F + 0.75F * taper0);
+      final float halfW1 = maxRibbonWidth * (0.25F + 0.75F * taper1);
 
-            final int alpha0 = Math.clamp((int) (peakAlpha * taper0), 0, 255);
-            final int alpha1 = Math.clamp((int) (peakAlpha * taper1), 0, 255);
+      final int alpha0 = Math.clamp((int) (peakAlpha * taper0), 0, 255);
+      final int alpha1 = Math.clamp((int) (peakAlpha * taper1), 0, 255);
 
-            final float x0 = (float) (Math.cos(a0) * r0);
-            final float z0 = (float) (Math.sin(a0) * r0);
-            final float x1 = (float) (Math.cos(a1) * r1);
-            final float z1 = (float) (Math.sin(a1) * r1);
+      final float x0 = (float) (Math.cos(a0) * r0);
+      final float z0 = (float) (Math.sin(a0) * r0);
+      final float x1 = (float) (Math.cos(a1) * r1);
+      final float z1 = (float) (Math.sin(a1) * r1);
 
-            final float u0 = t0 * 4.0F + uvScroll;
-            final float u1 = t1 * 4.0F + uvScroll;
+      final float u0 = t0 * 4.0F + uvScroll;
+      final float u1 = t1 * 4.0F + uvScroll;
 
-            emitVertex(buffer, matrix, x0, y0 - halfW0, z0, rgb, alpha0, u0, 0.0F);
-            emitVertex(buffer, matrix, x0, y0 + halfW0, z0, rgb, alpha0, u0, 1.0F);
-            emitVertex(buffer, matrix, x1, y1 + halfW1, z1, rgb, alpha1, u1, 1.0F);
-            emitVertex(buffer, matrix, x1, y1 - halfW1, z1, rgb, alpha1, u1, 0.0F);
-          }
-        });
+      emitVertex(buffer, matrix, x0, y0 - halfW0, z0, rgb, alpha0, u0, 0.0F);
+      emitVertex(buffer, matrix, x0, y0 + halfW0, z0, rgb, alpha0, u0, 1.0F);
+      emitVertex(buffer, matrix, x1, y1 + halfW1, z1, rgb, alpha1, u1, 1.0F);
+      emitVertex(buffer, matrix, x1, y1 - halfW1, z1, rgb, alpha1, u1, 0.0F);
+    }
     poseStack.popPose();
   }
 
   /**
-   * Renders a camera-facing feathered nebula puff using {@code camera.orientation} so it stays
+   * Renders a camera-facing feathered nebula puff using {@code cameraOrientation} so it stays
    * volumetric from every viewing angle and never collapses to a thin edge.
    */
-  private static void submitBillboardPuff(
+  private static void renderBillboardPuff(
       final PoseStack poseStack,
-      final SubmitNodeCollector collector,
-      final CameraRenderState camera,
+      final MultiBufferSource buffers,
+      final Quaternionf cameraOrientation,
       final double ox,
       final double oy,
       final double oz,
@@ -448,17 +445,13 @@ public final class BurstVfxRenderer {
     final float half = size * 0.5F;
     poseStack.pushPose();
     poseStack.translate(ox, oy, oz);
-    poseStack.rotate(camera.orientation);
-    collector.submitCustomGeometry(
-        poseStack,
-        NEBULA_RENDER_TYPE,
-        (pose, buffer) -> {
-          final Matrix4f matrix = pose.pose();
-          emitVertex(buffer, matrix, -half, -half, 0.0F, rgb, alpha, 0.0F, 0.0F);
-          emitVertex(buffer, matrix, -half, half, 0.0F, rgb, alpha, 0.0F, 1.0F);
-          emitVertex(buffer, matrix, half, half, 0.0F, rgb, alpha, 1.0F, 1.0F);
-          emitVertex(buffer, matrix, half, -half, 0.0F, rgb, alpha, 1.0F, 0.0F);
-        });
+    poseStack.mulPose(cameraOrientation);
+    final VertexConsumer buffer = buffers.getBuffer(NEBULA_RENDER_TYPE);
+    final Matrix4f matrix = poseStack.last().pose();
+    emitVertex(buffer, matrix, -half, -half, 0.0F, rgb, alpha, 0.0F, 0.0F);
+    emitVertex(buffer, matrix, -half, half, 0.0F, rgb, alpha, 0.0F, 1.0F);
+    emitVertex(buffer, matrix, half, half, 0.0F, rgb, alpha, 1.0F, 1.0F);
+    emitVertex(buffer, matrix, half, -half, 0.0F, rgb, alpha, 1.0F, 0.0F);
     poseStack.popPose();
   }
 
@@ -467,9 +460,9 @@ public final class BurstVfxRenderer {
    * width) and a short vertical rim lip, with 6x tiled scrolling UVs so it reads cleanly from above
    * and from the side without texel stretching.
    */
-  private static void submitCalligraphicAnnulus(
+  private static void renderCalligraphicAnnulus(
       final PoseStack poseStack,
-      final SubmitNodeCollector collector,
+      final MultiBufferSource buffers,
       final double ox,
       final double oy,
       final double oz,
@@ -487,84 +480,80 @@ public final class BurstVfxRenderer {
     }
     poseStack.pushPose();
     poseStack.translate(ox, oy, oz);
-    poseStack.rotateDegrees(Axis.XP, tiltDegrees);
-    poseStack.rotateDegrees(Axis.YP, spinDegrees);
-    collector.submitCustomGeometry(
-        poseStack,
-        RING_RENDER_TYPE,
-        (pose, buffer) -> {
-          final Matrix4f matrix = pose.pose();
-          for (int i = 0; i < RING_SEGMENTS; i++) {
-            final double a0 = (Math.PI * 2.0 * i) / RING_SEGMENTS;
-            final double a1 = (Math.PI * 2.0 * (i + 1)) / RING_SEGMENTS;
+    poseStack.mulPose(Axis.XP.rotationDegrees(tiltDegrees));
+    poseStack.mulPose(Axis.YP.rotationDegrees(spinDegrees));
+    final VertexConsumer buffer = buffers.getBuffer(RING_RENDER_TYPE);
+    final Matrix4f matrix = poseStack.last().pose();
+    for (int i = 0; i < RING_SEGMENTS; i++) {
+      final double a0 = (Math.PI * 2.0 * i) / RING_SEGMENTS;
+      final double a1 = (Math.PI * 2.0 * (i + 1)) / RING_SEGMENTS;
 
-            // Vary stroke width organically around the ring like a calligraphic energy brushstroke.
-            final float w0 = radialWidth * (0.55F + 0.45F * (float) Math.sin(a0 * brushLobes));
-            final float w1 = radialWidth * (0.55F + 0.45F * (float) Math.sin(a1 * brushLobes));
+      // Vary stroke width organically around the ring like a calligraphic energy brushstroke.
+      final float w0 = radialWidth * (0.55F + 0.45F * (float) Math.sin(a0 * brushLobes));
+      final float w1 = radialWidth * (0.55F + 0.45F * (float) Math.sin(a1 * brushLobes));
 
-            final float rIn0 = Math.max(0.15F, baseRadius - w0 * 0.5F);
-            final float rOut0 = baseRadius + w0 * 0.5F;
-            final float rIn1 = Math.max(0.15F, baseRadius - w1 * 0.5F);
-            final float rOut1 = baseRadius + w1 * 0.5F;
+      final float rIn0 = Math.max(0.15F, baseRadius - w0 * 0.5F);
+      final float rOut0 = baseRadius + w0 * 0.5F;
+      final float rIn1 = Math.max(0.15F, baseRadius - w1 * 0.5F);
+      final float rOut1 = baseRadius + w1 * 0.5F;
 
-            final float cos0 = (float) Math.cos(a0);
-            final float sin0 = (float) Math.sin(a0);
-            final float cos1 = (float) Math.cos(a1);
-            final float sin1 = (float) Math.sin(a1);
+      final float cos0 = (float) Math.cos(a0);
+      final float sin0 = (float) Math.sin(a0);
+      final float cos1 = (float) Math.cos(a1);
+      final float sin1 = (float) Math.sin(a1);
 
-            final float u0 = ((float) i / RING_SEGMENTS) * RING_UV_TILES + uvScroll;
-            final float u1 = ((float) (i + 1) / RING_SEGMENTS) * RING_UV_TILES + uvScroll;
+      final float u0 = ((float) i / RING_SEGMENTS) * RING_UV_TILES + uvScroll;
+      final float u1 = ((float) (i + 1) / RING_SEGMENTS) * RING_UV_TILES + uvScroll;
 
-            // Horizontal annulus (reads dramatically from above and angled views).
-            emitVertex(buffer, matrix, cos0 * rIn0, 0.0F, sin0 * rIn0, rgb, alpha, u0, 0.0F);
-            emitVertex(buffer, matrix, cos0 * rOut0, 0.0F, sin0 * rOut0, rgb, alpha, u0, 1.0F);
-            emitVertex(buffer, matrix, cos1 * rOut1, 0.0F, sin1 * rOut1, rgb, alpha, u1, 1.0F);
-            emitVertex(buffer, matrix, cos1 * rIn1, 0.0F, sin1 * rIn1, rgb, alpha, u1, 0.0F);
+      // Horizontal annulus (reads dramatically from above and angled views).
+      emitVertex(buffer, matrix, cos0 * rIn0, 0.0F, sin0 * rIn0, rgb, alpha, u0, 0.0F);
+      emitVertex(buffer, matrix, cos0 * rOut0, 0.0F, sin0 * rOut0, rgb, alpha, u0, 1.0F);
+      emitVertex(buffer, matrix, cos1 * rOut1, 0.0F, sin1 * rOut1, rgb, alpha, u1, 1.0F);
+      emitVertex(buffer, matrix, cos1 * rIn1, 0.0F, sin1 * rIn1, rgb, alpha, u1, 0.0F);
 
-            // Short vertical lip along the ring spine (reads crisply from eye level).
-            final int lipAlpha = (int) (alpha * 0.85F);
-            emitVertex(
-                buffer,
-                matrix,
-                cos0 * baseRadius,
-                -lipHalfHeight,
-                sin0 * baseRadius,
-                rgb,
-                lipAlpha,
-                u0,
-                0.0F);
-            emitVertex(
-                buffer,
-                matrix,
-                cos0 * baseRadius,
-                lipHalfHeight,
-                sin0 * baseRadius,
-                rgb,
-                lipAlpha,
-                u0,
-                1.0F);
-            emitVertex(
-                buffer,
-                matrix,
-                cos1 * baseRadius,
-                lipHalfHeight,
-                sin1 * baseRadius,
-                rgb,
-                lipAlpha,
-                u1,
-                1.0F);
-            emitVertex(
-                buffer,
-                matrix,
-                cos1 * baseRadius,
-                -lipHalfHeight,
-                sin1 * baseRadius,
-                rgb,
-                lipAlpha,
-                u1,
-                0.0F);
-          }
-        });
+      // Short vertical lip along the ring spine (reads crisply from eye level).
+      final int lipAlpha = (int) (alpha * 0.85F);
+      emitVertex(
+          buffer,
+          matrix,
+          cos0 * baseRadius,
+          -lipHalfHeight,
+          sin0 * baseRadius,
+          rgb,
+          lipAlpha,
+          u0,
+          0.0F);
+      emitVertex(
+          buffer,
+          matrix,
+          cos0 * baseRadius,
+          lipHalfHeight,
+          sin0 * baseRadius,
+          rgb,
+          lipAlpha,
+          u0,
+          1.0F);
+      emitVertex(
+          buffer,
+          matrix,
+          cos1 * baseRadius,
+          lipHalfHeight,
+          sin1 * baseRadius,
+          rgb,
+          lipAlpha,
+          u1,
+          1.0F);
+      emitVertex(
+          buffer,
+          matrix,
+          cos1 * baseRadius,
+          -lipHalfHeight,
+          sin1 * baseRadius,
+          rgb,
+          lipAlpha,
+          u1,
+          0.0F);
+    }
     poseStack.popPose();
   }
 
@@ -603,7 +592,7 @@ public final class BurstVfxRenderer {
         .setColor((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, alpha)
         .setUv(u, v)
         .setOverlay(OverlayTexture.NO_OVERLAY)
-        .setLight(LightCoordsUtil.FULL_BRIGHT)
+        .setLight(LightTexture.FULL_BRIGHT)
         .setNormal(0.0F, 1.0F, 0.0F);
   }
 }
