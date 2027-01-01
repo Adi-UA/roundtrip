@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "roundtrip",
+  "version": "${version}",
+  "name": "Roundtrip",
+  "description": "Terraria-inspired throwable boomerangs and stackable spinning discs for Minecraft.",
+  "authors": [
+    "Adi Banerjee"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.roundtrip.fabric.RoundtripFabric"
+    ],
+    "client": [
+      "com.roundtrip.fabric.RoundtripFabricClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
