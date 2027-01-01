@@ -19,7 +19,6 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -85,7 +84,7 @@ public final class CinematicActor {
         new Vec3(worldTarget.x, actor.getEyePosition().y - 0.15, worldTarget.z);
     aimAt(actor, levelTarget);
     actor.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapon));
-    actor.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+    actor.swing(InteractionHand.MAIN_HAND, true);
     final BoomerangEntity entity =
         BoomerangEntity.launch(
             level,
@@ -117,7 +116,7 @@ public final class CinematicActor {
     final double horiz = Math.hypot(dir.x, dir.z);
     if (horiz > 1e-4) {
       actor.setDeltaMovement((dir.x / horiz) * horizSpeed, yVel, (dir.z / horiz) * horizSpeed);
-      actor.syncVelocity = true;
+      actor.hurtMarked = true;
     }
   }
 
