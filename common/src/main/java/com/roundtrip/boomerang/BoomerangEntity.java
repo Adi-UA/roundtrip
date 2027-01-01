@@ -53,6 +53,8 @@ public class BoomerangEntity extends Entity {
       SynchedEntityData.defineId(BoomerangEntity.class, EntityDataSerializers.ITEM_STACK);
   private static final EntityDataAccessor<Boolean> DATA_EXPANDED =
       SynchedEntityData.defineId(BoomerangEntity.class, EntityDataSerializers.BOOLEAN);
+  private static final EntityDataAccessor<Integer> DATA_BURST_AGE =
+      SynchedEntityData.defineId(BoomerangEntity.class, EntityDataSerializers.INT);
 
   private static final double LAUNCH_EYE_OFFSET_Y = 0.15;
   private static final double RETURN_HAND_OFFSET_Y = 0.35;
@@ -83,6 +85,7 @@ public class BoomerangEntity extends Entity {
   private int preferredSlot = CatchRules.NO_PREFERRED_SLOT;
   private boolean returnItem = true;
   private int catchGlideTicksRemaining = -1;
+  private int burstHoldTicksRemaining = 0;
   @Nullable private State flightState;
   @Nullable private BoomerangStats effectiveStats;
   private final Map<UUID, Integer> lastHitTickByMob = new HashMap<>();
@@ -129,6 +132,10 @@ public class BoomerangEntity extends Entity {
     return this.entityData.get(DATA_EXPANDED);
   }
 
+  public int burstAgeTicks() {
+    return this.entityData.get(DATA_BURST_AGE);
+  }
+
   public boolean canSolarBurst() {
     return !isExpanded() && catchGlideTicksRemaining < 0 && renderedItem().is(ModItems.LIGHT_DISC);
   }
@@ -155,6 +162,8 @@ public class BoomerangEntity extends Entity {
     }
     ensureInitialized(level);
     this.entityData.set(DATA_EXPANDED, true);
+    this.entityData.set(DATA_BURST_AGE, 1);
+    this.burstHoldTicksRemaining = ExpandRules.TIDAL_VORTEX_HOLD_TICKS;
     this.flightState =
         new State(
             flightState.position(),
@@ -170,12 +179,13 @@ public class BoomerangEntity extends Entity {
 
   /**
    * Teleports {@code owner} safely to this airborne Jade Chakram's position, resets fall distance,
-   * returns the chakram immediately to hand, and discards the entity.
+   * unleashes the arrival slash + dash beam, returns the chakram to hand, and discards the entity.
    */
   public boolean triggerJadeBlink(final ServerLevel level, final Player owner) {
     if (!canJadeBlink() || owner.level() != level) {
       return false;
     }
+    ensureInitialized(level);
     final Vec3 safeDest = ExpandRules.findSafeBlinkDestination(level, owner, position());
     if (safeDest == null) {
       return false;
@@ -183,15 +193,15 @@ public class BoomerangEntity extends Entity {
     final Vec3 origin = owner.position();
     owner.resetFallDistance();
     owner.teleportTo(safeDest.x, safeDest.y, safeDest.z);
-    ExpandRules.playJadeBlinkEffects(level, origin, safeDest);
+    ExpandRules.applyJadeBlink(level, owner, effectiveStats, origin, safeDest);
     returnIfReturnable(owner);
     discard();
     return true;
   }
 
   /**
-   * Expands an airborne Aether Disc, delegates the AoE burst to {@link ExpandRules}, and snaps the
-   * disc immediately into returning flight.
+   * Expands an airborne Aether Disc, delegates the AoE burst to {@link ExpandRules}, suspends
+   * briefly for the shockwave swell, and snaps the disc into returning flight.
    */
   public boolean triggerSolarBurst(final ServerLevel level, final Player owner) {
     if (!canSolarBurst()) {
@@ -199,6 +209,8 @@ public class BoomerangEntity extends Entity {
     }
     ensureInitialized(level);
     this.entityData.set(DATA_EXPANDED, true);
+    this.entityData.set(DATA_BURST_AGE, 1);
+    this.burstHoldTicksRemaining = ExpandRules.SOLAR_BURST_HOLD_TICKS;
     this.flightState =
         new State(
             flightState.position(),
@@ -222,6 +234,7 @@ public class BoomerangEntity extends Entity {
   protected void defineSynchedData(final SynchedEntityData.Builder builder) {
     builder.define(DATA_ITEM_STACK, new ItemStack(ModItems.WOODEN_BOOMERANG));
     builder.define(DATA_EXPANDED, false);
+    builder.define(DATA_BURST_AGE, 0);
   }
 
   @Override
@@ -269,6 +282,16 @@ public class BoomerangEntity extends Entity {
     if (isOwnerOutOfReach(serverLevel, owner)) {
       returnIfReturnable(owner);
       discard();
+      return;
+    }
+
+    if (isExpanded()) {
+      this.entityData.set(DATA_BURST_AGE, burstAgeTicks() + 1);
+    }
+    // Brief dramatic mid-air suspension while Solar Burst / Tidal Vortex swells and radiates.
+    if (burstHoldTicksRemaining > 0) {
+      burstHoldTicksRemaining--;
+      setDeltaMovement(Vec3.ZERO);
       return;
     }
 

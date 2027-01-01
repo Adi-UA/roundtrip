@@ -10,4 +10,5 @@ public final class BoomerangRenderState extends ThrownItemRenderState {
   public double dirZ;
   public boolean hasTrailDirection;
   public boolean expanded;
+  public float burstAge;
 }

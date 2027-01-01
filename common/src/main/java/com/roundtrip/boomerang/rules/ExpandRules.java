@@ -23,21 +23,29 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Server-side rate limiting, AoE shockwave, tidal vortex, and safe blink-teleport rules for
- * boomerang active abilities (Aether Disc Solar Burst, Tideglass Disc Tidal Vortex, and Jade
- * Chakram Blink).
+ * Server-side rate limiting, mythic AoE shockwaves, tidal maelstrom, and Jade Blink flash-step
+ * rules for boomerang active abilities.
  */
 public final class ExpandRules {
-  public static final double AOE_RADIUS = 4.5;
-  public static final float AOE_DAMAGE_MULTIPLIER = 1.25F;
-  public static final float AOE_KNOCKBACK = 0.75F;
-  public static final double VORTEX_RADIUS = 5.0;
-  public static final float VORTEX_DAMAGE_MULTIPLIER = 0.50F;
-  public static final double VORTEX_PULL_SPEED = 0.65;
-  public static final int VORTEX_SLOWNESS_TICKS = 60;
+  public static final double AOE_RADIUS = 7.5;
+  public static final float AOE_DAMAGE_MULTIPLIER = 1.50F;
+  public static final float AOE_KNOCKBACK = 1.15F;
+  public static final int SOLAR_BURST_HOLD_TICKS = 10;
+
+  public static final double VORTEX_RADIUS = 7.0;
+  public static final float VORTEX_DAMAGE_MULTIPLIER = 0.65F;
+  public static final double VORTEX_PULL_SPEED = 0.85;
+  public static final int VORTEX_SLOWNESS_TICKS = 80;
+  public static final int TIDAL_VORTEX_HOLD_TICKS = 8;
+
+  public static final double BLINK_ARRIVAL_RADIUS = 3.5;
+  public static final float BLINK_DAMAGE_MULTIPLIER = 0.65F;
+  public static final int BLINK_POISON_TICKS = 60;
+
   public static final long BURST_COOLDOWN_TICKS = 20L;
   public static final long VORTEX_COOLDOWN_TICKS = 25L;
   public static final long BLINK_COOLDOWN_TICKS = 30L;
+
   private static final double SCAN_DIAMETER = 128.0;
   private static final double BLADE_Y_OFFSET = 0.15;
   private static final double[] BLINK_Y_OFFSETS = {0.0, 0.5, -0.5, 1.0};
@@ -154,23 +162,62 @@ public final class ExpandRules {
     return null;
   }
 
-  /** Emits jade departure/arrival particles and crisp warp sound for Jade Blink. */
-  public static void playJadeBlinkEffects(
-      final ServerLevel level, final Vec3 fromPos, final Vec3 toPos) {
+  /**
+   * Unleashes the Jade Blink arrival slash, draws a luminous emerald dash-beam between departure
+   * and arrival, and plays layered warp audio.
+   */
+  public static void applyJadeBlink(
+      final ServerLevel level,
+      final Player owner,
+      final BoomerangStats stats,
+      final Vec3 fromPos,
+      final Vec3 toPos) {
+    // Luminous jade flash-step beam connecting departure to arrival.
+    final double totalDist = fromPos.distanceTo(toPos);
+    final int beamSteps = Math.clamp((int) Math.ceil(totalDist * 2.0), 4, 28);
+    for (int i = 0; i <= beamSteps; i++) {
+      final double t = (double) i / beamSteps;
+      final double x = fromPos.x + (toPos.x - fromPos.x) * t;
+      final double y = fromPos.y + 1.0 + (toPos.y - fromPos.y) * t;
+      final double z = fromPos.z + (toPos.z - fromPos.z) * t;
+      level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z, 2, 0.12, 0.18, 0.12, 0.04);
+      if (i % 2 == 0) {
+        level.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.05, 0.08, 0.05, 0.01);
+      }
+    }
+
+    // Arrival emerald shockwave slash (hurtServer-gated for PvP & claim safety).
+    final AABB area =
+        AABB.ofSize(
+            toPos,
+            BLINK_ARRIVAL_RADIUS * 2.0,
+            BLINK_ARRIVAL_RADIUS * 2.0,
+            BLINK_ARRIVAL_RADIUS * 2.0);
+    final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
+    final float slashDamage = stats.damage() * BLINK_DAMAGE_MULTIPLIER * (damagePercent / 100.0F);
+    final DamageSource source = level.damageSources().playerAttack(owner);
+
+    for (final LivingEntity target :
+        level.getEntitiesOfClass(
+            LivingEntity.class, area, mob -> mob != owner && mob.isAlive() && !mob.isSpectator())) {
+      if (target.position().distanceToSqr(toPos) > BLINK_ARRIVAL_RADIUS * BLINK_ARRIVAL_RADIUS) {
+        continue;
+      }
+      if (target.hurtServer(level, source, slashDamage)) {
+        final double dx = target.getX() - toPos.x;
+        final double dz = target.getZ() - toPos.z;
+        final double horiz = Math.hypot(dx, dz);
+        if (horiz > 1e-4) {
+          target.knockback(0.65F, -dx / horiz, -dz / horiz, source, slashDamage);
+        }
+        target.addEffect(new MobEffectInstance(MobEffects.POISON, BLINK_POISON_TICKS, 1));
+      }
+    }
+
     level.sendParticles(
-        ParticleTypes.HAPPY_VILLAGER,
-        fromPos.x,
-        fromPos.y + 1.0,
-        fromPos.z,
-        12,
-        0.35,
-        0.6,
-        0.35,
-        0.1);
+        ParticleTypes.HAPPY_VILLAGER, toPos.x, toPos.y + 1.0, toPos.z, 28, 1.1, 0.6, 1.1, 0.18);
     level.sendParticles(
-        ParticleTypes.HAPPY_VILLAGER, toPos.x, toPos.y + 1.0, toPos.z, 18, 0.45, 0.7, 0.45, 0.12);
-    level.sendParticles(
-        ParticleTypes.PORTAL, toPos.x, toPos.y + 1.0, toPos.z, 14, 0.35, 0.6, 0.35, 0.15);
+        ParticleTypes.PORTAL, toPos.x, toPos.y + 1.0, toPos.z, 24, 0.7, 0.8, 0.7, 0.25);
     level.playSound(
         null,
         toPos.x,
@@ -178,14 +225,22 @@ public final class ExpandRules {
         toPos.z,
         SoundEvents.ENDERMAN_TELEPORT,
         SoundSource.PLAYERS,
-        0.9F,
-        1.25F);
+        1.0F,
+        1.2F);
+    level.playSound(
+        null,
+        toPos.x,
+        toPos.y,
+        toPos.z,
+        SoundEvents.AMETHYST_BLOCK_RESONATE,
+        SoundSource.PLAYERS,
+        1.0F,
+        1.35F);
   }
 
   /**
-   * Pulls nearby mobs inward toward {@code disc} in a swirling aqua vortex, applies brief Slowness,
-   * extinguishes fire, and gates every effect behind vanilla {@code hurtServer} for PvP/claim
-   * safety.
+   * Pulls nearby mobs inward toward {@code disc} in a massive swirling aqua maelstrom, lifts and
+   * slows them, extinguishes fire, and gates every effect behind vanilla {@code hurtServer}.
    */
   public static void applyTidalVortex(
       final ServerLevel level,
@@ -211,7 +266,7 @@ public final class ExpandRules {
         final double dist = toCenter.length();
         if (dist > 0.25) {
           final Vec3 pull = toCenter.scale(VORTEX_PULL_SPEED / dist);
-          target.setDeltaMovement(pull.x, Math.max(0.15, pull.y + 0.12), pull.z);
+          target.setDeltaMovement(pull.x, Math.max(0.24, pull.y + 0.18), pull.z);
           target.syncVelocity = true;
         }
         target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, VORTEX_SLOWNESS_TICKS, 1));
@@ -225,27 +280,46 @@ public final class ExpandRules {
         center.x,
         center.y + BLADE_Y_OFFSET,
         center.z,
-        26,
-        1.3,
-        0.35,
-        1.3,
-        0.15);
+        48,
+        2.6,
+        0.6,
+        2.6,
+        0.22);
     level.sendParticles(
-        ParticleTypes.GLOW, center.x, center.y + BLADE_Y_OFFSET, center.z, 16, 1.1, 0.3, 1.1, 0.12);
+        ParticleTypes.GLOW, center.x, center.y + BLADE_Y_OFFSET, center.z, 28, 2.2, 0.5, 2.2, 0.16);
+    level.sendParticles(
+        ParticleTypes.NAUTILUS,
+        center.x,
+        center.y + BLADE_Y_OFFSET,
+        center.z,
+        20,
+        2.0,
+        0.5,
+        2.0,
+        0.2);
     level.playSound(
         null,
         center.x,
         center.y,
         center.z,
-        SoundEvents.TRIDENT_RIPTIDE_1.value(),
+        SoundEvents.TRIDENT_RIPTIDE_3.value(),
+        SoundSource.PLAYERS,
+        1.0F,
+        1.15F);
+    level.playSound(
+        null,
+        center.x,
+        center.y,
+        center.z,
+        SoundEvents.CONDUIT_ACTIVATE,
         SoundSource.PLAYERS,
         0.85F,
-        1.25F);
+        1.35F);
   }
 
   /**
-   * Applies Solar Burst AoE damage, knockback, and burst VFX around {@code disc} through standard
-   * vanilla {@code hurtServer} checks so PvP and claim plugins are respected.
+   * Unleashes a colossal 15-block diameter Solar Burst shockwave around {@code disc} through
+   * standard vanilla {@code hurtServer} checks so PvP and claim plugins are respected.
    */
   public static void applySolarBurst(
       final ServerLevel level,
@@ -281,17 +355,19 @@ public final class ExpandRules {
         center.x,
         center.y + BLADE_Y_OFFSET,
         center.z,
-        24,
-        1.4,
-        0.35,
-        1.4,
-        0.22);
+        52,
+        2.8,
+        0.65,
+        2.8,
+        0.32);
+    level.sendParticles(
+        ParticleTypes.GLOW, center.x, center.y + BLADE_Y_OFFSET, center.z, 28, 2.2, 0.5, 2.2, 0.22);
     level.playSound(
         null,
         center.x,
         center.y,
         center.z,
-        SoundEvents.AMETHYST_BLOCK_CHIME,
+        SoundEvents.BEACON_ACTIVATE,
         SoundSource.PLAYERS,
         1.1F,
         1.35F);
@@ -300,9 +376,18 @@ public final class ExpandRules {
         center.x,
         center.y,
         center.z,
+        SoundEvents.TRIDENT_THUNDER.value(),
+        SoundSource.PLAYERS,
+        0.75F,
+        1.45F);
+    level.playSound(
+        null,
+        center.x,
+        center.y,
+        center.z,
         ModSounds.BOOMERANG_BOUNCE,
         SoundSource.PLAYERS,
-        0.9F,
-        1.45F);
+        0.95F,
+        1.5F);
   }
 }
