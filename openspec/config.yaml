@@ -1,0 +1,33 @@
+schema: plain-docs
+
+context: |
+  Roundtrip is a multi-loader Minecraft mod (Fabric, NeoForge, Forge) that adds
+  Terraria-inspired throwable boomerangs and spinning discs.
+
+  Posture: Local development only; no production infrastructure or live data.
+  Publishing targets GitHub, Modrinth, and CurseForge later.
+
+  Conventions:
+  - Keep shared gameplay code in common/ and thin loader glue in fabric/, neoforge/, and forge/.
+  - Keep docs/ in plain everyday words for people, and openspec/specs/ in present tense for agents.
+  - No AI-generated art. Every texture or sound must use a free open license (CC0, CC-BY, or similar)
+    with full attribution in CREDITS.md and unmodified originals kept in art_source/.
+
+rules:
+  proposal:
+    - Under 150 lines unless the user grants an exception. State what is out of scope.
+    - Cite a source (evidence file and section, URL, issue, PR, code path) for every claim.
+  approach:
+    - Under 150 lines unless the user grants an exception. Tables for tradeoffs, prose for decisions.
+    - One paragraph per decision naming both options, the winner, and 1-2 reasons.
+  specs:
+    - Present tense only. How it works now, never how it got there.
+  tasks:
+    - Each task completable in under 2 hours with a verifiable output.
+
+operations:
+  archive:
+    guidance:
+      - Before merging a delta, reread the main spec and rewrite every sentence it makes stale.
+      - Write a decision record in docs/decisions/ only when it passes the test in the writing-docs skill.
+      - Update docs/<area>/design.md if users see a change, or say no human doc change is needed.
