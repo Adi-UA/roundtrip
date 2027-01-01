@@ -26,5 +26,4 @@ rootProject.name = 'roundtrip'
 // common holds all shared gameplay code and assets; each loader project builds its own jar from it.
 include('common')
 include('fabric')
-include('neoforge')
 include('forge')
