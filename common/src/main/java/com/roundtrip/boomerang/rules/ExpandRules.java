@@ -226,7 +226,7 @@ public final class ExpandRules {
         final double dz = target.getZ() - toPos.z;
         final double horiz = Math.hypot(dx, dz);
         if (horiz > 1e-4) {
-          target.knockback(0.50F, -dx / horiz, -dz / horiz, source, slashDamage);
+          target.knockback(0.50F, -dx / horiz, -dz / horiz);
         }
         target.addEffect(new MobEffectInstance(MobEffects.POISON, BLINK_POISON_TICKS, 1));
       }
@@ -354,7 +354,7 @@ public final class ExpandRules {
         if (dist > 0.25) {
           final Vec3 pull = toCenter.scale(VORTEX_PULL_SPEED / dist);
           target.setDeltaMovement(pull.x, Math.max(0.24, pull.y + 0.18), pull.z);
-          target.syncVelocity = true;
+          target.hurtMarked = true;
         }
         target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, VORTEX_SLOWNESS_TICKS, 1));
         target.clearFire();
@@ -431,7 +431,7 @@ public final class ExpandRules {
         final double dz = target.getZ() - center.z;
         final double horiz = Math.hypot(dx, dz);
         if (horiz > 1e-4) {
-          target.knockback(AOE_KNOCKBACK, -dx / horiz, -dz / horiz, source, burstDamage);
+          target.knockback(AOE_KNOCKBACK, -dx / horiz, -dz / horiz);
         }
         lastHitTickByMob.put(target.getUUID(), disc.tickCount);
       }

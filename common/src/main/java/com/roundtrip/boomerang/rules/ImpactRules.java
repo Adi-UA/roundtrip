@@ -92,11 +92,7 @@ public final class ImpactRules {
     }
 
     applyKnockback(
-        target,
-        projectileVelocity,
-        stats.knockback() + knockbackLevel * KNOCKBACK_BONUS_PER_LEVEL,
-        source,
-        damage);
+        target, projectileVelocity, stats.knockback() + knockbackLevel * KNOCKBACK_BONUS_PER_LEVEL);
     applyHitEffect(target, stats.hitEffect(), fireAspect);
     spawnHitBurst(level, target, stats.hitEffect());
     level.playSound(
@@ -125,11 +121,7 @@ public final class ImpactRules {
   }
 
   private static void applyKnockback(
-      final LivingEntity target,
-      final Vec3 velocity,
-      final float strength,
-      final DamageSource source,
-      final float damage) {
+      final LivingEntity target, final Vec3 velocity, final float strength) {
     if (strength <= 0.0F) {
       return;
     }
@@ -137,8 +129,7 @@ public final class ImpactRules {
     if (horizontalLen < 1e-6) {
       return;
     }
-    target.knockback(
-        strength, -velocity.x / horizontalLen, -velocity.z / horizontalLen, source, damage);
+    target.knockback(strength, -velocity.x / horizontalLen, -velocity.z / horizontalLen);
   }
 
   private static void applyHitEffect(
