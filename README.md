@@ -77,7 +77,7 @@ Feel free to drop Roundtrip into your server or modpack. Here is how it stays ou
 
 ## Downloads & releases
 
-`v0.8.0` beta JARs for **Fabric** (requires [Fabric API](https://modrinth.com/mod/fabric-api)), **NeoForge**, and **Forge** are available on:
+`v0.8.0` JARs for **Fabric** (requires [Fabric API](https://modrinth.com/mod/fabric-api)), **NeoForge**, and **Forge** are available on:
 
 - **[GitHub Releases](https://github.com/Adi-UA/roundtrip/releases)** · **[Modrinth](https://modrinth.com/mod/roundtrip)** · **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/roundtrip)**
 
