@@ -1,15 +1,14 @@
 package com.roundtrip;
 
 import com.roundtrip.registry.ModEntities;
-import com.roundtrip.registry.ModGameRules;
 import com.roundtrip.registry.ModItems;
 import com.roundtrip.registry.ModSounds;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,8 +26,8 @@ public final class Roundtrip {
 
   private Roundtrip() {}
 
-  public static Identifier id(final String path) {
-    return Identifier.fromNamespaceAndPath(MOD_ID, path);
+  public static ResourceLocation id(final String path) {
+    return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
   }
 
   public static void init() {
@@ -40,7 +39,6 @@ public final class Roundtrip {
     map.put(Registries.SOUND_EVENT, ModSounds::register);
     map.put(Registries.ENTITY_TYPE, ModEntities::register);
     map.put(Registries.ITEM, ModItems::register);
-    map.put(Registries.GAME_RULE, ModGameRules::register);
     return map;
   }
 }

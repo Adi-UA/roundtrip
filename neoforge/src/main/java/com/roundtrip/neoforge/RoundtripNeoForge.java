@@ -4,11 +4,13 @@ import com.roundtrip.Roundtrip;
 import com.roundtrip.boomerang.rules.ExpandRules;
 import com.roundtrip.network.LightDiscExpandPayload;
 import com.roundtrip.registry.ModCreativeTab;
+import com.roundtrip.registry.ModGameRules;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -19,6 +21,8 @@ public final class RoundtripNeoForge {
     Roundtrip.init();
     modBus.addListener(RoundtripNeoForge::register);
     modBus.addListener(RoundtripNeoForge::registerPayloads);
+    modBus.addListener(
+        (final FMLCommonSetupEvent event) -> event.enqueueWork(ModGameRules::register));
   }
 
   private static void register(final RegisterEvent event) {
@@ -29,7 +33,7 @@ public final class RoundtripNeoForge {
     if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
       event.register(
           Registries.CREATIVE_MODE_TAB,
-          ModCreativeTab.MAIN.identifier(),
+          ModCreativeTab.MAIN.location(),
           () ->
               CreativeModeTab.builder()
                   .title(ModCreativeTab.TITLE)

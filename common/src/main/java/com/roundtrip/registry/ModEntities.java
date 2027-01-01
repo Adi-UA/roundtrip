@@ -20,10 +20,9 @@ public final class ModEntities {
           BOOMERANG_KEY,
           EntityType.Builder.<BoomerangEntity>of(BoomerangEntity::new, MobCategory.MISC)
               .sized(0.6F, 0.25F)
-              .noLootTable()
               .clientTrackingRange(8)
               .updateInterval(1)
-              .build(BOOMERANG_KEY));
+              .build(BOOMERANG_KEY.location().toString()));
 
   private ModEntities() {}
 

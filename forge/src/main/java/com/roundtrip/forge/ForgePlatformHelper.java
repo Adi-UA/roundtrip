@@ -1,6 +1,9 @@
 package com.roundtrip.forge;
 
 import com.roundtrip.platform.PlatformHelper;
+import java.util.function.BiConsumer;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.GameRules;
 import net.minecraftforge.fml.loading.FMLLoader;
 
 /** Forge implementation of {@link PlatformHelper}. */
@@ -13,5 +16,15 @@ public final class ForgePlatformHelper implements PlatformHelper {
   @Override
   public boolean isDevelopmentEnvironment() {
     return !FMLLoader.isProduction();
+  }
+
+  @Override
+  public GameRules.Key<GameRules.IntegerValue> registerIntGameRule(
+      final String name,
+      final GameRules.Category category,
+      final int defaultValue,
+      final BiConsumer<MinecraftServer, GameRules.IntegerValue> onChange) {
+    return GameRules.register(
+        name, category, GameRules.IntegerValue.create(defaultValue, onChange));
   }
 }

@@ -4,11 +4,14 @@ import com.roundtrip.Roundtrip;
 import com.roundtrip.boomerang.rules.ExpandRules;
 import com.roundtrip.network.LightDiscExpandPayload;
 import com.roundtrip.registry.ModCreativeTab;
+import com.roundtrip.registry.ModGameRules;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.network.Channel;
 import net.minecraftforge.network.ChannelBuilder;
@@ -37,7 +40,10 @@ public final class RoundtripForge {
 
   public RoundtripForge(final FMLJavaModLoadingContext context) {
     Roundtrip.init();
-    RegisterEvent.getBus(context.getModBusGroup()).addListener(RoundtripForge::register);
+    final IEventBus modBus = context.getModEventBus();
+    modBus.addListener(RoundtripForge::register);
+    modBus.addListener(
+        (final FMLCommonSetupEvent event) -> event.enqueueWork(ModGameRules::register));
   }
 
   public static void sendExpandToServer() {
@@ -52,7 +58,7 @@ public final class RoundtripForge {
     if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
       event.register(
           Registries.CREATIVE_MODE_TAB,
-          ModCreativeTab.MAIN.identifier(),
+          ModCreativeTab.MAIN.location(),
           () ->
               CreativeModeTab.builder()
                   .title(ModCreativeTab.TITLE)

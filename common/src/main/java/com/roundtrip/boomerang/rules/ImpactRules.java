@@ -75,7 +75,7 @@ public final class ImpactRules {
       final ItemStack weaponStack,
       final BoomerangStats stats,
       final Vec3 projectileVelocity) {
-    final int damagePercent = level.getGameRules().get(ModGameRules.DAMAGE_MULTIPLIER_PERCENT);
+    final int damagePercent = ModGameRules.DAMAGE_MULTIPLIER_PERCENT.get(level);
     final int sharpness = enchantmentLevel(level, weaponStack, Enchantments.SHARPNESS);
     final int knockbackLevel = enchantmentLevel(level, weaponStack, Enchantments.KNOCKBACK);
     final int fireAspect = enchantmentLevel(level, weaponStack, Enchantments.FIRE_ASPECT);
@@ -86,17 +86,13 @@ public final class ImpactRules {
             ? level.damageSources().playerAttack(player)
             : level.damageSources().thrown(projectile, owner);
 
-    final boolean hurt = target.hurtServer(level, source, damage);
+    final boolean hurt = target.hurt(source, damage);
     if (!hurt) {
       return false;
     }
 
     applyKnockback(
-        target,
-        projectileVelocity,
-        stats.knockback() + knockbackLevel * KNOCKBACK_BONUS_PER_LEVEL,
-        source,
-        damage);
+        target, projectileVelocity, stats.knockback() + knockbackLevel * KNOCKBACK_BONUS_PER_LEVEL);
     applyHitEffect(target, stats.hitEffect(), fireAspect);
     spawnHitBurst(level, target, stats.hitEffect());
     level.playSound(
@@ -125,11 +121,7 @@ public final class ImpactRules {
   }
 
   private static void applyKnockback(
-      final LivingEntity target,
-      final Vec3 velocity,
-      final float strength,
-      final DamageSource source,
-      final float damage) {
+      final LivingEntity target, final Vec3 velocity, final float strength) {
     if (strength <= 0.0F) {
       return;
     }
@@ -137,15 +129,15 @@ public final class ImpactRules {
     if (horizontalLen < 1e-6) {
       return;
     }
-    target.knockback(
-        strength, -velocity.x / horizontalLen, -velocity.z / horizontalLen, source, damage);
+    target.knockback(strength, -velocity.x / horizontalLen, -velocity.z / horizontalLen);
   }
 
   private static void applyHitEffect(
       final LivingEntity target, final BoomerangStats.HitEffect effect, final int fireAspectLevel) {
     switch (effect) {
       case FROST -> {
-        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, FROST_SLOWNESS_TICKS, 1));
+        target.addEffect(
+            new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FROST_SLOWNESS_TICKS, 1));
         target.setTicksFrozen(Math.max(target.getTicksFrozen(), FROST_FREEZE_TICKS));
       }
       case FIRE ->

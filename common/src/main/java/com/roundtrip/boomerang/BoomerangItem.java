@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -25,6 +25,7 @@ public class BoomerangItem extends Item {
   private static final int SINGLE_THROW_COOLDOWN_TICKS = 8;
   private static final int STACKABLE_THROW_COOLDOWN_TICKS = 5;
   private static final double VOLLEY_SCAN_RADIUS = 64.0;
+  private static final int ENCHANTABILITY = 14;
 
   private final BoomerangStats stats;
 
@@ -38,18 +39,23 @@ public class BoomerangItem extends Item {
   }
 
   @Override
-  public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
+  public int getEnchantmentValue() {
+    return stats.isEnchantable() ? ENCHANTABILITY : 0;
+  }
+
+  @Override
+  public InteractionResultHolder<ItemStack> use(
+      final Level level, final Player player, final InteractionHand hand) {
     final ItemStack held = player.getItemInHand(hand);
     if (held.isEmpty()) {
-      return InteractionResult.PASS;
+      return InteractionResultHolder.pass(held);
     }
 
-    final ItemStack cooldownTarget = held.copyWithCount(1);
     if (level instanceof ServerLevel serverLevel) {
       final int sourceSlot =
           hand == InteractionHand.OFF_HAND
               ? CatchRules.OFFHAND_SLOT
-              : player.getInventory().getSelectedSlot();
+              : player.getInventory().selected;
       final boolean shouldReturnItem = !player.hasInfiniteMaterials();
 
       final ItemStack thrownCopy = held.copyWithCount(1);
@@ -71,7 +77,7 @@ public class BoomerangItem extends Item {
                 serverLevel, player, thrownCopy, stats, sourceSlot, shouldReturnItem);
         // Only consume the held weapon if the server actually accepted the spawned entity.
         if (!serverLevel.addFreshEntity(entity)) {
-          return InteractionResult.FAIL;
+          return InteractionResultHolder.fail(held);
         }
         if (shouldReturnItem) {
           held.shrink(1);
@@ -94,9 +100,9 @@ public class BoomerangItem extends Item {
 
     final int cooldownTicks =
         stats.isStackable() ? STACKABLE_THROW_COOLDOWN_TICKS : SINGLE_THROW_COOLDOWN_TICKS;
-    player.getCooldowns().addCooldown(cooldownTarget, cooldownTicks);
+    player.getCooldowns().addCooldown(this, cooldownTicks);
     player.awardStat(Stats.ITEM_USED.get(this));
-    return InteractionResult.SUCCESS;
+    return InteractionResultHolder.sidedSuccess(held, level.isClientSide());
   }
 
   private int countAirborneMatchingDiscs(final ServerLevel level, final Player thrower) {
