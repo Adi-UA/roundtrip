@@ -1,97 +1,109 @@
+<p align="center">
+  <img src="common/src/main/resources/assets/roundtrip/textures/item/light_disc.png" width="84" alt="Roundtrip Aether Disc">
+</p>
+
 # Roundtrip
 
-<!-- Replace YOUR_GITHUB_USER and YOUR_MODRINTH_SLUG once published -->
+<!-- Replace YOUR_GITHUB_USER, YOUR_MODRINTH_SLUG, and YOUR_CURSEFORGE_ID once published -->
 [![CI](https://img.shields.io/github/actions/workflow/status/YOUR_GITHUB_USER/roundtrip/ci.yml?branch=main&label=CI)](https://github.com/YOUR_GITHUB_USER/roundtrip/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Minecraft](https://img.shields.io/badge/Minecraft-26.3-brightgreen.svg)](https://www.minecraft.net/)
-[![Loaders](https://img.shields.io/badge/Loaders-Fabric%20%7C%20NeoForge%20%7C%20Forge-orange.svg)](#architecture)
-[![Modrinth Version](https://img.shields.io/modrinth/v/YOUR_MODRINTH_SLUG?label=Modrinth&color=00AF5C)](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)
-[![Modrinth Downloads](https://img.shields.io/modrinth/dt/YOUR_MODRINTH_SLUG?label=Downloads&color=00AF5C)](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)
+[![Minecraft](https://img.shields.io/badge/Minecraft-26.3-brightgreen.svg)](#downloads--releases)
+[![Modrinth](https://img.shields.io/modrinth/dt/YOUR_MODRINTH_SLUG?logo=modrinth&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)
+[![CurseForge](https://img.shields.io/curseforge/dt/YOUR_CURSEFORGE_ID?logo=curseforge&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/YOUR_CURSEFORGE_SLUG)
 
 **Throwable boomerangs and spinning discs for Minecraft 26.3, inspired by Terraria.**
 
-Throw a boomerang down a cave, knock back a creeper, and catch it right back in your original hotbar slot — or stack 3 **Tideglass Discs** or 5 glowing **Aether Discs** to juggle a steady barrage. Roundtrip ships for **Fabric**, **NeoForge**, and **Forge** on **Minecraft 26.3** from one shared `common/` codebase using a **zero-mixin** architecture, human-made CC0 art, and world gamerules for server/modpack tuning.
+I'm primarily building Roundtrip for our private server, so it's tuned around how we like to play — that said, feedback, bug reports, and feature requests are always welcome! Throw a boomerang down a cave and catch it right back in your original hotbar slot, bounce a chakram around a corner, or juggle a stack of glowing discs through a crowd.
 
-## Showcase (`v0.8` beta)
+<p align="center">
+  <img src="media/gifs/roundtrip_trailer.gif" width="100%" alt="Roundtrip gameplay trailer">
+</p>
 
-*All clips below are captured in real Minecraft 26.3 gameplay with **Sodium**, **Iris** (*Complementary Reimagined*), **3D Skin Layers**, **Not Enough Animations**, and **Hold My Items**.*
+## The arsenal
 
-![Roundtrip Full Gameplay Trailer](media/gifs/roundtrip_trailer.gif)
+<table align="center">
+  <tr>
+    <td align="center"><img src="common/src/main/resources/assets/roundtrip/textures/item/wooden_boomerang.png" width="64" alt="Wooden Boomerang"><br><b>Wooden Boomerang</b><br>compact starter</td>
+    <td align="center"><img src="common/src/main/resources/assets/roundtrip/textures/item/enchanted_boomerang.png" width="64" alt="Starbound Boomerang"><br><b>Starbound Boomerang</b><br>glows in dark caves</td>
+    <td align="center"><img src="common/src/main/resources/assets/roundtrip/textures/item/ice_boomerang.png" width="64" alt="Glacier Boomerang"><br><b>Glacier Boomerang</b><br>chills & slows foes</td>
+    <td align="center"><img src="common/src/main/resources/assets/roundtrip/textures/item/flamarang.png" width="64" alt="Cinderwing"><br><b>Cinderwing</b><br>ignites & lava-safe</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="common/src/main/resources/assets/roundtrip/textures/item/thorn_chakram.png" width="64" alt="Jade Chakram"><br><b>Jade Chakram</b><br>4 bounces · Jade Blink</td>
+    <td align="center"><img src="common/src/main/resources/assets/roundtrip/textures/item/prismarine_disc.png" width="64" alt="Tideglass Disc"><br><b>Tideglass Disc</b><br>stacks to 3 · Tidal Vortex</td>
+    <td align="center"><img src="common/src/main/resources/assets/roundtrip/textures/item/light_disc.png" width="64" alt="Aether Disc"><br><b>Aether Disc</b><br>stacks to 5 · Solar Burst</td>
+    <td align="center"><b>Press <code>R</code> mid-flight</b><br>to trigger your active<br>special ability<br><i>(rebindable)</i></td>
+  </tr>
+</table>
+
+- **Jade Blink** (*Jade Chakram*) — blink to the chakram's mid-flight spot with a safe arrival slash that poisons nearby mobs.
+- **Tidal Vortex** (*Tideglass Disc*) — pull nearby mobs inward into a swirling vortex, slowing them and putting out fire.
+- **Solar Burst** (*Aether Disc*) — expand mid-air into a wide luminous shockwave before snapping straight back to your hand.
+
+## In action (`v0.8` beta)
+
+*All clips are captured in real Minecraft 26.3 gameplay with **Sodium**, **Iris** (*Complementary Reimagined*), **3D Skin Layers**, **Not Enough Animations**, and **Hold My Items**.*
 
 | Solar Burst (*Aether Disc*) | Tidal Vortex (*Tideglass Disc*) |
 |---|---|
 | ![Aether Disc Solar Burst](media/gifs/solar_burst.gif) | ![Tideglass Disc Tidal Vortex](media/gifs/tidal_vortex.gif) |
 
-| Ricochet Blink (*Jade Chakram*) | Clash of Rings (*Duel*) |
+| Ricochet Blink (*Jade Chakram*) | Mid-Flight Duel (*Jade vs. Aether*) |
 |---|---|
 | ![Jade Chakram Ricochet Blink](media/gifs/ricochet_blink.gif) | ![Jade vs Aether Duel](media/gifs/clash_of_rings.gif) |
 
-| Early-Game Boomerangs (*Wooden & Starbound*) | Fire & Ice (*Cinderwing & Glacier*) |
+| Starter Boomerangs (*Wooden & Starbound*) | Fire & Ice (*Cinderwing & Glacier*) |
 |---|---|
 | ![Starter Cabin Boomerang Defense](media/gifs/bank_shot.gif) | ![Fire and Ice Bridge Ambush](media/gifs/fire_and_ice.gif) |
 
-## Weapons & features (`v0.8` beta)
+## Enchantments & in-game guide
 
-- **Durable boomerangs** (accept vanilla melee enchantments + **Windthrow** and **Ricochet**):
-  - **Wooden Boomerang** — compact starter weapon crafted from planks and sticks.
-  - **Starbound Boomerang** — upgraded with gold, lapis, and amethyst; glows in dark caves.
-  - **Glacier Boomerang** — crafted with blue ice and iron; chills and slows targets.
-  - **Cinderwing** — forged with blaze rods and magma cream; ignites foes and survives lava.
-  - **Jade Chakram** — bounces off walls up to 4 times, poisons targets, and unlocks **Jade Blink**.
-- **Resonant stackable discs** (unbreakable, unenchantable):
-  - **Tideglass Disc** — stacks to 3, bounces off walls twice, and unlocks **Tidal Vortex**.
-  - **Aether Disc** — stacks to 5, bounces off walls 4 times, glows brightly, and unlocks **Solar Burst**.
-- **3 mid-flight special abilities** (press `R` while airborne, rebindable):
-  - **Jade Blink** (*Jade Chakram*) — blink directly to the chakram's mid-flight position with a collision-safe arrival slash that poisons nearby foes.
-  - **Tidal Vortex** (*Tideglass Disc*) — pull nearby foes inward into a swirling water vortex, slowing them and extinguishing fire.
-  - **Solar Burst** (*Aether Disc*) — expand mid-air into a wide luminous shockwave that knocks back nearby foes before snapping home.
-- **Lore-friendly Roundtrip Guide:** 6-page translatable in-game book explaining every tier, special abilities, why resonant discs never wear down, and server gamerules.
-- **Server & modpack gamerules:**
+Durable boomerangs (Wooden through Jade Chakram) accept vanilla melee enchantments plus two custom enchantments; stackable discs (Tideglass & Aether) are unbreakable and unenchantable.
+
+- **Windthrow (I–III)** — adds `+20%` range and `+12%` flight speed per level.
+- **Ricochet (I–II)** — adds `+1` wall bounce per level (capped by the world gamerule).
+- **Roundtrip Guide** — a 6-page translatable in-game book covering every tier, mid-flight ability, and server gamerule.
+
+## Built for modpacks
+
+Feel free to drop Roundtrip into your server or modpack. Here is how it stays out of the way:
+
+- **Zero mixins.** Uses only vanilla and loader public APIs across Fabric, NeoForge, and Forge, keeping mod conflicts to a minimum.
+- **Works with visual & QoL mods.** Tested alongside Sodium, Iris shaders, 3D Skin Layers, Not Enough Animations, and Hold My Items.
+- **Per-world gamerules.** Tune balance live on any server without client config mismatches:
   - `roundtrip:damage_multiplier_percent` (`10`–`500`, default `100`)
   - `roundtrip:range_multiplier_percent` (`25`–`300`, default `100`)
   - `roundtrip:max_bounce_cap` (`0`–`16`, default `8`)
+- **Data-driven & tested.** Recipes, item tags, and enchantments can be overridden with datapacks. Every build runs JUnit tests, in-world Fabric GameTests, and a clean client-startup log check.
 
-## Architecture
+## Downloads & releases
 
-Roundtrip targets **Minecraft 26.3** across **Fabric**, **NeoForge**, and **Forge** from a single shared `common/` module with **zero mixins**. Flight math, catch rules, impact logic, and active-ability cooldowns live in pure, unit-tested Java under `common/`, while each loader module contains only thin registration and platform glue.
+Once `v0.8.0` beta builds are published, JARs for **Fabric** (requires [Fabric API](https://modrinth.com/mod/fabric-api)), **NeoForge**, and **Forge** will be available on:
 
-## Live playtest & build commands
+- **[GitHub Releases](https://github.com/YOUR_GITHUB_USER/roundtrip/releases)** · **[Modrinth](https://modrinth.com/mod/YOUR_MODRINTH_SLUG)** · **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/YOUR_CURSEFORGE_SLUG)**
 
-From the repository root (requires Java 21+ to launch Gradle; Gradle toolchain provisions Java 25 automatically):
+Currently targeting **Minecraft 26.3**, with ports for **26.2, 26.1, 1.21.4, 1.21.1, and 1.20.1** in progress.
+
+## Playtest & build locally
+
+Requires Java 21+ to launch Gradle (the toolchain provisions Java 25 automatically):
 
 ```bash
-# Quick playtest launcher (defaults to fabric; also accepts neoforge or forge)
-./scripts/playtest.sh
-./scripts/playtest.sh neoforge
-./scripts/playtest.sh forge
-
-# Inside a Superflat Creative world, build the instant demo range & stock your hotbar:
+./scripts/playtest.sh            # launch Fabric client (or pass neoforge / forge)
+# Inside a Superflat Creative world, build the demo arena & stock your hotbar:
 #   /function roundtrip:demo_arena
 
-# Run formatting checks, unit tests, in-world Fabric GameTests, and build all 3 loader JARs
 ./gradlew spotlessCheck :common:test :fabric:runGameTest :fabric:build :neoforge:build :forge:build
 ```
 
-Built JARs land in `fabric/build/libs/`, `neoforge/build/libs/`, and `forge/build/libs/`.
+More docs: [Overview & Design](docs/overview/design.md) · [Boomerangs & Flight](docs/boomerang/design.md) · [Visuals & Audio](docs/visuals/design.md) · [Credits](CREDITS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](TODO.md).
 
-## Project docs
+## AI use & art credits
 
-- [Overview & Design](docs/overview/design.md) — plain-English look at what the mod does, why it exists, and how it is organized.
-- [Boomerangs & Flight Design](docs/boomerang/design.md) — throwing, wall ricochets, catching, stackable discs, and safety recovery.
-- [Visuals & Audio Design](docs/visuals/design.md) — spinning 3D render, full-bright cave glow, and per-weapon particle trails.
-- [Asset Credits](CREDITS.md) — every third-party CC0 texture and sound, with artist credit and source URL.
-- [Contributing](CONTRIBUTING.md) — local setup, test commands, commit conventions, and art rules.
-- [Security Policy](SECURITY.md) — vulnerability reporting and multiplayer server-safety guarantees.
-- [TODO](TODO.md) — post-v1 roadmap items.
+Code, tests, and docs in Roundtrip are built with AI coding assistants (Claude Code and Gemini) under human direction, design review, automated tests, and live playtesting. Contributor guides live in [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) if you'd like to jump in.
 
-## Art policy (no AI art)
+No art is generated from scratch by AI. All base sprites and sounds come from human creators under **CC0** licenses on OpenGameArt — sprites by **[Idylwild](https://opengameart.org/content/idylwilds-aerial-arsenal)**, sounds by **[artisticdude](https://opengameart.org/content/swishes-sound-pack)** and **[bart](https://opengameart.org/content/metal-clang-sounds)** — with AI-assisted palette recoloring scripts used to tint each weapon tier. Unmodified originals stay in `art_source/` and every edit is listed in [CREDITS.md](CREDITS.md).
 
-Roundtrip uses **no AI-generated art**. Every sprite and sound comes from human artists under verified **CC0** licenses on OpenGameArt, with unmodified originals in `art_source/` and full artist attribution in [CREDITS.md](CREDITS.md), enhanced in-game with Minecraft particles and full-bright glow.
+## Feedback & license
 
-## AI use & contributing
-
-Code, specs, and docs in this repository are developed with AI coding assistants under human direction, design review, automated tests (JUnit + in-world GameTests), and live playtesting. Agent-agnostic rules and skills live in [AGENTS.md](AGENTS.md) and `.agents/skills/` so Claude Code, Gemini, and Codex contributors share the same high bar. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
-
-## License
-
-Code is MIT licensed; see [LICENSE](LICENSE). Third-party art and audio keep their CC0 licenses as listed in [CREDITS.md](CREDITS.md).
+Spotted a bug or have an idea? Open an issue or pull request anytime. Code is MIT licensed ([LICENSE](LICENSE)); third-party art and audio keep their CC0 licenses ([CREDITS.md](CREDITS.md)).
