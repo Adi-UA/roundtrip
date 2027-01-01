@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Launches a live Minecraft 26.3 client for playtesting Roundtrip.
+# Launches a live Minecraft 26.2 client for playtesting Roundtrip.
 # Usage: ./scripts/playtest.sh [fabric|neoforge|forge]
 
 LOADER="${1:-fabric}"
@@ -19,6 +19,6 @@ if [[ -z "${JAVA_HOME:-}" && -d "/Library/Java/JavaVirtualMachines/temurin-21.jd
   export JAVA_HOME="/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home"
 fi
 
-echo "Launching Roundtrip on ${LOADER} (MC 26.3)..."
+echo "Launching Roundtrip on ${LOADER} (MC 26.2)..."
 echo "Tip: create a Superflat Creative world and run: /function roundtrip:demo_arena"
 ./gradlew ":${LOADER}:runClient"
