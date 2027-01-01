@@ -5,7 +5,7 @@ Done means: A playable multi-loader Minecraft mod (Fabric, NeoForge, Forge) with
 ## Decided
 
 - Mod name and ID: `Roundtrip` (`roundtrip`, kebab-case folder `roundtrip`) — short, memorable, covers both boomerangs and discs.
-- Art policy: No AI art; only human-made CC0 / CC-BY assets with originals in `art_source/` and full attribution in `CREDITS.md`.
+- Art policy: No AI art; only human-made CC0 / CC-BY assets with originals in `art_source/` and full attribution in `CREDITS.md`. In-game polish (particles, trails, emissive glow layers, impact sparks) is encouraged to make weapons feel great.
 - Commit discipline: Conventional commits with short readable messages, 200–300 line human-sized PR commits, spec-first and skeleton-first staging.
 
 ## Open now
