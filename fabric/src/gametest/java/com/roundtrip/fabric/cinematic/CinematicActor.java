@@ -7,7 +7,7 @@ import com.roundtrip.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -19,7 +19,6 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -38,7 +37,7 @@ public final class CinematicActor {
       final Item chestplate,
       final Item leggings,
       final Item boots) {
-    final Mannequin actor = Mannequin.create(EntityTypes.MANNEQUIN, level);
+    final Mannequin actor = Mannequin.create(EntityType.MANNEQUIN, level);
     actor.snapTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
     aimAt(actor, lookTarget);
     actor.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapon));
@@ -85,7 +84,7 @@ public final class CinematicActor {
         new Vec3(worldTarget.x, actor.getEyePosition().y - 0.15, worldTarget.z);
     aimAt(actor, levelTarget);
     actor.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapon));
-    actor.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+    actor.swing(InteractionHand.MAIN_HAND, true);
     final BoomerangEntity entity =
         BoomerangEntity.launch(
             level,
@@ -117,14 +116,14 @@ public final class CinematicActor {
     final double horiz = Math.hypot(dir.x, dir.z);
     if (horiz > 1e-4) {
       actor.setDeltaMovement((dir.x / horiz) * horizSpeed, yVel, (dir.z / horiz) * horizSpeed);
-      actor.syncVelocity = true;
+      actor.hurtMarked = true;
     }
   }
 
   /** Spawns a sun-safe iron-armored Skeleton facing {@code lookTarget}. */
   public static Skeleton spawnArmoredSkeleton(
       final ServerLevel level, final Vec3 pos, final Vec3 lookTarget) {
-    final Skeleton skel = new Skeleton(EntityTypes.SKELETON, level);
+    final Skeleton skel = new Skeleton(EntityType.SKELETON, level);
     skel.snapTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
     aimAt(skel, lookTarget);
     skel.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
@@ -138,7 +137,7 @@ public final class CinematicActor {
   /** Spawns a sun-safe Zombie facing {@code lookTarget}. */
   public static Zombie spawnZombie(
       final ServerLevel level, final Vec3 pos, final Vec3 lookTarget, final boolean armored) {
-    final Zombie zombie = new Zombie(EntityTypes.ZOMBIE, level);
+    final Zombie zombie = new Zombie(EntityType.ZOMBIE, level);
     zombie.snapTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
     aimAt(zombie, lookTarget);
     zombie.setItemSlot(
@@ -154,7 +153,7 @@ public final class CinematicActor {
   /** Spawns a trident-bearing Drowned facing {@code lookTarget}. */
   public static Drowned spawnDrowned(
       final ServerLevel level, final Vec3 pos, final Vec3 lookTarget) {
-    final Drowned drowned = new Drowned(EntityTypes.DROWNED, level);
+    final Drowned drowned = new Drowned(EntityType.DROWNED, level);
     drowned.snapTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
     aimAt(drowned, lookTarget);
     drowned.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));

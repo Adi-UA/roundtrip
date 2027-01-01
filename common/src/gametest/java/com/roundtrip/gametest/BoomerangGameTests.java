@@ -19,7 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -119,7 +119,7 @@ public final class BoomerangGameTests {
     player.getInventory().setSelectedSlot(0);
     player.getInventory().setItem(0, new ItemStack(ModItems.LIGHT_DISC, 1));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 5));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 5));
     final float initialHealth = target.getHealth();
 
     ModItems.LIGHT_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -151,7 +151,7 @@ public final class BoomerangGameTests {
     player.getInventory().setSelectedSlot(0);
     player.getInventory().setItem(0, new ItemStack(ModItems.PRISMARINE_DISC, 1));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 5));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 5));
     final float initialHealth = target.getHealth();
 
     ModItems.PRISMARINE_DISC.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -348,7 +348,7 @@ public final class BoomerangGameTests {
     player.getInventory().setSelectedSlot(0);
     player.getInventory().setItem(0, new ItemStack(ModItems.ICE_BOOMERANG));
 
-    final LivingEntity target = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(4, 2, 6));
+    final LivingEntity target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 6));
     final float initialHealth = target.getHealth();
 
     ModItems.ICE_BOOMERANG.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
