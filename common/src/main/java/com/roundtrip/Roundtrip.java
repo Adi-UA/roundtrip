@@ -3,6 +3,7 @@ package com.roundtrip;
 import com.roundtrip.registry.ModEnchantments;
 import com.roundtrip.registry.ModEntities;
 import com.roundtrip.registry.ModItems;
+import com.roundtrip.registry.ModRecipes;
 import com.roundtrip.registry.ModSounds;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -41,6 +42,7 @@ public final class Roundtrip {
     map.put(Registries.ENTITY_TYPE, ModEntities::register);
     map.put(Registries.ENCHANTMENT, ModEnchantments::register);
     map.put(Registries.ITEM, ModItems::register);
+    map.put(Registries.RECIPE_SERIALIZER, ModRecipes::register);
     return map;
   }
 }
